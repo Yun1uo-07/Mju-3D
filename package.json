@@ -1,0 +1,25 @@
+{
+  "name": "mju-3d",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "python serve_preview.py",
+    "generate": "python -X utf8 export_campus_3d.py",
+    "build": "node build.mjs && python -X utf8 site_report.py",
+    "model": "node export-glb.mjs",
+    "gallery": "node gallery-build.mjs && node check-gallery.mjs",
+    "tour": "node record-tour.mjs --campus",
+    "test": "node check-geometry.mjs && node test.mjs",
+    "pages": "node build.mjs --pages"
+  },
+  "dependencies": {
+    "lucide": "0.511.0",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.56.1"
+  },
+  "version": "1.0.0",
+  "license": "MIT"
+}

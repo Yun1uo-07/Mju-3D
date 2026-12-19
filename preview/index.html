@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Mju-3D 非官方校园漫游。沿南门走进闽江大学，探索图书馆、教学楼和青芝河。">
+  <title>漫游闽大 · 闽江大学三维校园</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+    {"imports":{
+      "three":"../node_modules/three/build/three.module.js",
+      "three/addons/":"../node_modules/three/examples/jsm/",
+      "icons/":"../node_modules/lucide/dist/esm/"
+    }}
+  </script>
+</head>
+<body>
+  <main id="canvas-wrap" aria-label="闽江大学校本部三维场景"></main>
+  <div id="labels"></div>
+  <div id="loading"><div class="spinner"></div><div id="loading-text">正在打开闽大校园…</div></div>
+  <script>
+    window.addEventListener('error', function (event) {
+      if(document.getElementById('loading').hidden)return;
+      document.querySelector('.spinner').hidden=true;
+      document.getElementById('loading-text').textContent=/WebGL/i.test(event.message)
+        ? '请开启浏览器硬件加速，再用支持 WebGL 2 的浏览器打开。'
+        : '加载失败，请使用离线版「漫游闽大.html」或启动本地预览服务。';
+    });
+  </script>
+  <header>
+    <button class="glass brand" data-jump="overview" title="回到校园全景">
+      <svg viewBox="0 0 46 46" width="42" height="42" aria-hidden="true">
+        <rect width="46" height="46" rx="13" fill="#116b60"/>
+        <path d="M6 16L23 7l17 9v3L23 11 6 19zm4 4 13-6 13 6v10l-3-1v-7l-3-1.5v8l-3-.7v-3.5a4 4 0 0 0-8 0v3.5l-3 .7v-8L13 22v7l-3 1z" fill="#fff"/>
+        <path d="M7 34q8-4 16-1t16-1M11 37q6-2 12 0t12 0" fill="none" stroke="#a4e8ca" stroke-width="2.1" stroke-linecap="round"/>
+      </svg>
+      <span>漫游闽大<small>MINJIANG UNIVERSITY</small></span>
+    </button>
+    <div class="finder">
+      <div class="glass input-wrap">
+        <i data-icon="search"></i>
+        <input id="search-input" aria-label="查找建筑、教室或景点" type="search" placeholder="查找建筑、教室或景点" autocomplete="off">
+        <button id="route-toggle" title="路线规划" aria-label="路线规划" data-icon="route"></button>
+      </div>
+      <section id="finder-panel" class="glass panel" hidden>
+        <div class="between"><strong id="finder-title">常用地点</strong><button title="关闭" data-close data-icon="x"></button></div>
+        <label class="between" id="origin">从
+          <select id="nav-start">
+            <option value="04063">新图书馆大门</option><option value="north_gate">北门</option>
+            <option value="south_gate">南门</option><option value="04074">菜鸟驿站</option>
+            <option value="04001">教学楼 1 号</option><option value="04002">教学楼 2 号</option>
+            <option value="04003">教学楼 3 号</option>
+            <option value="04061">音乐厅</option><option value="current">当前视点</option>
+          </select>
+          出发
+        </label>
+        <div id="search-results"></div>
+        <button id="btn-demo-nav" class="solid">新图书馆 → 3A101 教室</button>
+      </section>
+      <section id="nav-card" class="glass panel" hidden>
+        <div class="between"><strong id="nav-summary"></strong><button id="btn-nav-clear" title="清除路线" data-icon="x"></button></div>
+        <p id="nav-note"></p>
+        <button class="solid" id="btn-nav-cruise">沿路线自动巡航</button>
+      </section>
+    </div>
+  </header>
+  <aside>
+    <div class="glass segmented" id="time-bar" aria-label="天光">
+      <button data-time="day" class="active" title="晴天" data-icon="sun"></button>
+      <button data-time="sunset" title="黄昏" data-icon="sunset"></button>
+      <button data-time="night" title="夜晚" data-icon="moon"></button>
+    </div>
+    <button class="glass square" id="layers" title="地图图层与楼层" data-icon="layers"></button>
+    <button class="glass square" id="shot" title="保存无界面风景照" data-icon="camera"></button>
+    <button class="glass square" id="fullscreen" title="切换全屏" data-icon="fullscreen"></button>
+    <section class="glass panel" id="settings" hidden>
+      <div class="between"><strong>地图图层</strong><button data-close title="关闭" data-icon="x"></button></div>
+      <label class="between">地点名称<input type="checkbox" id="chk-labels" checked></label>
+      <label class="between">春日花树<input type="checkbox" id="chk-bloom" checked></label>
+      <label class="between">日光投影<input type="checkbox" id="chk-shadow" checked></label>
+      <label class="between">室外模型<input type="checkbox" id="chk-ext" checked></label>
+      <div id="basemap"><h3>底图</h3><div class="segmented" id="basemap-bar">
+        <button data-base="vector" class="active">三维</button><button data-base="hybrid">混合</button><button data-base="satellite">卫星</button>
+      </div><p id="sat-status"></p></div>
+      <h3>室内楼层</h3>
+      <select aria-label="分层建筑" id="floor-building"></select>
+      <div class="segmented" id="floor-bar">
+        <button class="active" data-floor="all">整栋</button><button data-floor="noroof">去顶</button>
+        <button data-floor="1">1F</button><button data-floor="2">2F</button><button data-floor="3">3F</button>
+        <button data-floor="4">4F</button><button data-floor="5">5F</button><button data-floor="6">6F</button>
+      </div>
+      <p id="floor-note"></p>
+      <button id="tower-focus" data-jump="clock" hidden>近看钟楼 · 7–9 层</button>
+      <details><summary>模型信息与操作</summary>
+        <p>左键旋转，右键平移，滚轮缩放。触屏可单指旋转，双指缩放和平移。按 H 隐藏界面。</p>
+        <div id="stats-box"></div>
+      </details>
+    </section>
+  </aside>
+  <div id="tools">
+    <button class="glass" id="north" title="正北朝上"><span>N</span><svg viewBox="0 0 30 30"><path d="M15 1 22 16 15 13 8 16Z" fill="#df5949"/><path d="M15 29 22 16 15 13 8 16Z" fill="#9aabad"/></svg></button>
+    <div class="glass" id="zoom">
+      <button id="plus" title="放大" data-icon="plus"></button>
+      <button id="minus" title="缩小" data-icon="minus"></button>
+    </div>
+    <button id="fit" class="glass square" title="查看完整校区" data-icon="aerial"></button>
+    <button id="home" class="glass square" title="复位视角" data-icon="home"></button>
+  </div>
+  <div id="minimap" class="glass">
+    <canvas id="plan" width="348" height="304" title="点击小地图定位"></canvas>
+    <button id="fold" title="展开或收起小地图" data-icon="map"></button>
+  </div>
+  <nav class="glass" aria-label="校园取景点">
+    <button data-jump="overview" class="active"><i data-icon="hall"></i>校园全景</button>
+    <button data-jump="gate"><i data-icon="building"></i>南门</button>
+    <button data-jump="bridges"><i data-icon="water"></i>南门桥群</button>
+    <button data-jump="furong"><i data-icon="tree"></i>芙蓉广场</button>
+    <button data-jump="tablet"><i data-icon="book"></i>临水立碑</button>
+    <button data-jump="04063"><i data-icon="book"></i>新图书馆</button>
+    <button data-jump="boxue"><i data-icon="hall"></i>博学广场</button>
+    <button data-jump="gallery"><i data-icon="walk"></i>风雨连廊</button>
+    <button data-jump="04013"><i data-icon="building"></i>闽院酒店</button>
+    <button data-jump="libraryCourt"><i data-icon="book"></i>图书馆前庭</button>
+    <button data-jump="chime"><i data-icon="tree"></i>晨磬广场</button>
+    <button data-jump="04043"><i data-icon="sport"></i>综合体育馆</button>
+    <button data-jump="04051"><i data-icon="school"></i>新华都</button>
+    <button data-jump="04011"><i data-icon="hall"></i>融侨文体中心</button>
+    <button data-jump="residence"><i data-icon="building"></i>公寓四区</button>
+    <button data-jump="04001"><i data-icon="school"></i>教学楼 1 号</button>
+    <button data-jump="04002"><i data-icon="school"></i>教学楼 2 号</button>
+    <button data-jump="04003"><i data-icon="school"></i>教学楼 3 号</button>
+    <button data-jump="04061"><i data-icon="music"></i>音乐厅</button>
+    <button data-jump="river"><i data-icon="water"></i>青芝河</button>
+    <button data-jump="field"><i data-icon="sport"></i>田径场</button>
+  </nav>
+  <button id="btn-walk" class="solid"><i data-icon="walk"></i><span>第三人称漫游</span></button>
+  <button id="guide" class="glass" data-icon="route" hidden><span>沿中轴去芙蓉广场</span></button>
+  <div id="walk-options" class="glass">
+    <button id="view-mode" title="切换视角 (V)" data-icon="camera"><span>第一人称</span></button>
+    <button id="run-mode" aria-pressed="false" title="切换跑步 (Shift)" data-icon="walk"><span>跑步</span></button>
+  </div>
+  <div id="crosshair"></div>
+  <div id="walk-keys"><button data-code="KeyW" data-icon="up"></button><button data-code="KeyA" data-icon="left"></button><button data-code="KeyS" data-icon="down"></button><button data-code="KeyD" data-icon="right"></button></div>
+  <div id="hud-bottom" role="status" hidden></div>
+  <div id="credit" hidden>影像 © Esri World Imagery</div>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

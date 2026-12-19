@@ -1,0 +1,16 @@
+node_modules/
+_build/
+dist/
+pages/
+output/*
+!output/scans/
+__pycache__/
+*.py[cod]
+.venv/
+.env
+.env.*
+*.log
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

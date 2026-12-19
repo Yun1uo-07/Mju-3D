@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="UTF-8"><title>闽江大学 · 校园全景图库</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#112522;color:#f4faf6;font:15px/1.55 "Microsoft YaHei UI",sans-serif}
+main,header,footer,#status{position:fixed}main{inset:0}canvas{touch-action:none;display:block;cursor:grab}canvas:active{cursor:grabbing}
+header,footer{display:flex;align-items:center;gap:14px;left:0;right:0;padding:24px 3%;pointer-events:none}
+header{top:0;background:linear-gradient(#0c181acd,transparent);padding-bottom:64px}
+footer{bottom:0;flex-wrap:wrap;background:linear-gradient(transparent,#081e21ed);padding-top:56px}
+button,a,select,input{pointer-events:auto;color:inherit;font:inherit;background:#122c2cdb;border:1px solid #ffffff38;border-radius:11px;padding:10px 15px;text-decoration:none;cursor:pointer}
+select{max-width:min(70vw,340px)}option{color:#173632;background:white}button:hover,a:hover{background:#146957}
+span{font-size:13px;color:#e5eee5}strong{letter-spacing:.09em}b{display:block;font-size:clamp(22px,3vw,34px);text-shadow:0 2px 14px #0006}
+#status{top:44%;text-align:center;width:100%;pointer-events:none}
+aside{margin-right:auto}nav{display:flex;align-items:center;gap:8px}
+#credit{border:0;background:transparent;font-size:12px;opacity:.9;padding:0}
+@media(max-width:730px){header,footer{padding:14px;gap:8px;flex-wrap:wrap}footer{padding-top:50px}aside{width:100%}
+select{max-width:61vw}strong,#tip{display:none}nav{width:100%;justify-content:space-between}button,select,a{font-size:13px;padding:10px 11px}}
+#compare{margin-left:auto}#compare[aria-pressed=true]{background:#d7f1da;color:#113f37}
+#reference{display:none;position:fixed;overflow:hidden}
+#reference img{display:block;width:100%;height:100%;object-fit:cover}
+.compare main,.compare #reference{top:48%;width:49.3%;height:min(56vh,32vw);transform:translateY(-50%)}
+.compare #reference{display:block;left:50.7%}
+.compare main:before,.compare #reference:before{content:'实景全景 · 可拖动';position:absolute;top:10px;left:12px;
+  padding:4px 11px;background:#112c29d9;color:white;border-radius:6px;font-size:13px;pointer-events:none}
+.compare #reference:before{content:'模型截图 · 视角有别'}
+@media(max-width:900px) { header{gap:6px}select{max-width:36vw}strong{display:none} }
+@media(max-width:730px) and (orientation:portrait){
+ .compare main,.compare #reference{height:min(32vh,59vw);width:100%;transform:none}
+ .compare main{top:calc(45% - min(32vh,59vw) - 3px)}
+ .compare #reference{top:calc(45% + 3px);left:0}
+ #compare{padding-inline:8px}#scene{max-width:38vw}
+}
+@media(max-height:580px){.compare main,.compare #reference{height:51vh;top:45%}
+ .compare aside{display:none} .compare footer{padding-top:10px} .compare header{padding-bottom:8px}}
+</style></head><body><main></main><div id="reference"><img id="model" alt="同区域的三维模型渲染图"></div>
+<header><strong>闽江大学　 /　全景图库</strong><select id="campus" aria-label="校区"></select><select id="scene" aria-label="场景"></select><button id="compare" aria-pressed="false" hidden>对照模型</button></header>
+<div id="status" role="status">正在打开全景…</div>
+<footer><aside><span id="detail"></span><b></b><a id="credit" href="https://www.720yun.com/vr/576jz7hkkk9" target="_blank" rel="noopener">闽江大学校园全景 · 720云　↗</a></aside>
+<span id="tip">拖动环视　滚轮缩放　← → 切换</span><nav><button id="prev">上一张</button><button id="next">下一张</button><button id="home">复位</button><a id="save" download>保存 JPG</a></nav></footer>
