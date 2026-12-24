@@ -8,7 +8,8 @@ import {fieldSites} from './field.js'
 let housing,field;
 import {finishArchitecture,finish} from './architecture.js';
 import {addDormRealism} from './dorm-detail.js';
-let architecture,dormDetail;
+import {addCampusUpgrades} from './campus-upgrade.js';
+let architecture,dormDetail,campusUpgrades;
 import {createLandscape} from './landscape.js';
 import {createLife} from './life.js';
 import {createGameHud} from './game-hud.js';
@@ -578,6 +579,7 @@ function tick(now){
   field(camera.position,high,light.night)
   housing(camera.position,high||!walker.active,light.night);
   dormDetail?.update(camera.position,walker.active,high);
+  campusUpgrades?.update(light.night);
   architecture.update(camera,walker.active,high,floor,floorBuilding,light.night);
   for(const [o,b,r] of extras)o.visible=!o.userData.hiddenSource&&(high||!walker.active||(b.isVector3?b.distanceToSquared(camera.position)<r*r:b.distanceToPoint(camera.position)<r));
   cull(camera,walker.active,high,outside.visible);
@@ -654,6 +656,7 @@ async function init() {
   architecture=await finishArchitecture(scene,loader,outside,indoor,library.dynamicHandles);
   housing=await quarters(outside,loader,collisions,library.dynamicHandles,finish,meta);
   dormDetail=addDormRealism(scene,meta);
+  campusUpgrades=addCampusUpgrades(scene,meta,library.dynamicHandles);
   scene.traverse(obj=>{if(obj.isLight)obj.layers.enable(4)});
   entrances=entranceSystem(outside,meta);
   field=await fieldSites(views,meta,outside,loader,collisions)
