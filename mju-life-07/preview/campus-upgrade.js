@@ -277,6 +277,72 @@ function buildGymCoveredCourts(root,handles){
   return {group,lampMat};
 }
 
+function pushFlatPolygonCap(list,pts,y0,y1){
+  const sh=new T.Shape();
+  pts.forEach(([x,z],i)=>sh[i?'lineTo':'moveTo'](x,-z));
+  sh.closePath();
+  const g=new T.ExtrudeGeometry(sh,{depth:y1-y0,bevelEnabled:false});
+  g.rotateX(-Math.PI/2);
+  g.translate(0,y0,0);
+  list.push(g);
+}
+
+function closestPairBetweenPolys(ptsA,ptsB){
+  // Sample midpoints and vertices on both polygons to find the cleanest shortest bridge span
+  const sample=pts=>{
+    const out=[];
+    for(let i=0;i<pts.length;i++){
+      const a=pts[i], b=pts[(i+1)%pts.length];
+      out.push(a,[(a[0]+b[0])*0.5,(a[1]+b[1])*0.5]);
+    }
+    return out;
+  };
+  const sa=sample(ptsA), sb=sample(ptsB);
+  let best=Infinity, pa=null, pb=null;
+  for(const a of sa){
+    for(const b of sb){
+      const d=Math.hypot(a[0]-b[0],a[1]-b[1]);
+      if(d<best){best=d;pa=a;pb=b}
+    }
+  }
+  return {dist:best,a:pa,b:pb};
+}
+
+function pushSkybridge(whiteList,glassList,darkList,a,b,yLow,yHigh,width=4.4){
+  const dx=b[0]-a[0], dz=b[1]-a[1], L=Math.hypot(dx,dz);
+  if(L<2.0||L>52)return;
+  const cx=(a[0]+b[0])*0.5, cz=(a[1]+b[1])*0.5;
+  const rotY=Math.atan2(-dz,dx);
+  const fullL=L+2.8; // embed 1.4m into each facade so there is zero floating gap
+  // Structural floor slab & roof cornice
+  pushBox(whiteList,cx,yLow+0.22,cz,fullL,0.44,width+0.3,rotY);
+  pushBox(whiteList,cx,yHigh-0.22,cz,fullL,0.46,width+0.5,rotY);
+  pushBox(darkList,cx,yHigh+0.08,cz,fullL+0.1,0.14,width+0.55,rotY);
+  // Glazed side walls + dark vertical mullions
+  const midY=(yLow+yHigh)*0.5, glassH=(yHigh-yLow)-0.88;
+  pushBox(glassList,cx,midY,cz,fullL-0.4,glassH,width-0.16,rotY);
+  const cols=Math.max(3,Math.round(L/3.2));
+  const ux=dx/L, uz=dz/L, nx=-uz, nz=ux;
+  for(let i=0;i<=cols;i++){
+    const t=(i/cols-0.5)*L;
+    for(const s of [-1,1]){
+      const mx=cx+ux*t+nx*(s*width*0.5);
+      const mz=cz+uz*t+nz*(s*width*0.5);
+      pushBox(whiteList,mx,midY,mz,0.22,glassH+0.1,0.22,rotY);
+    }
+  }
+  // Support columns under long spans (clear of ground walkway center)
+  if(L>14){
+    for(const frac of [-0.28,0.28]){
+      for(const s of [-1,1]){
+        const px=cx+ux*(L*frac)+nx*(s*(width*0.5-0.28));
+        const pz=cz+uz*(L*frac)+nz*(s*(width*0.5-0.28));
+        pushBox(whiteList,px,yLow*0.5,pz,0.46,yLow,0.46,rotY);
+      }
+    }
+  }
+}
+
 export function addCampusUpgrades(scene,meta,handles){
   const root=new T.Group();
   root.name='校园写实补强与风雨球场';
@@ -317,13 +383,255 @@ export function addCampusUpgrades(scene,meta,handles){
     poolWater:[],
     domeWhite:[],
     domeSlit:[],
+    turquoiseCap:[],
+    glassBlue:[],
+    canteenRed:[],
   };
 
-  const skipGeneric=new Set(['04060','04043','04063','04001','04002','04003','04068','04047','04013','04010','04051','04012','04011']);
+  const polyById=new Map();
+  for(const b of (meta.buildings||[])){
+    const m=matchPoly(b);
+    if(m){
+      let pts=m.pts.slice();
+      if(polyArea(pts)>0)pts.reverse();
+      polyById.set(b.mapid,{b,pts});
+    }
+  }
+
+  // Helper: add architectural white vertical pilasters & horizontal floor bands to college buildings
+  function dressCollegeFacade(pts,h,levels,skipRedAccent=false){
+    const pitch=h/Math.max(3,levels);
+    for(let i=0;i<pts.length;i++){
+      const a=pts[i], c=pts[(i+1)%pts.length];
+      const dx=c[0]-a[0], dz=c[1]-a[1], len=Math.hypot(dx,dz);
+      if(len<6)continue;
+      let nx=-dz/len, nz=dx/len;
+      const mx=(a[0]+c[0])*0.5, mz=(a[1]+c[1])*0.5;
+      if(pointInPoly(mx+nx*0.4,mz+nz*0.4,pts)){nx=-nx;nz=-nz}
+      const ry=Math.atan2(nx,nz), tx=nz, tz=-nx;
+      // Bold white horizontal floor cornice bands
+      for(let lv=1;lv<levels;lv++){
+        pushBox(buckets.whiteFrame,mx+nx*0.11,lv*pitch,mz+nz*0.11,len+0.18,0.22,0.22,ry);
+      }
+      // Bold white vertical pilasters breaking up flat wall boxes
+      if(len>12){
+        const cnt=Math.max(3,Math.round(len/6.2));
+        for(let k=0;k<=cnt;k++){
+          const off=(k/cnt-0.5)*len;
+          const px=mx+tx*off+nx*0.13, pz=mz+tz*off+nz*0.13;
+          pushBox(buckets.whiteFrame,px,h*0.5,pz,k===0||k===cnt?0.78:0.46,h,0.28,ry);
+        }
+      }
+      // Warm terracotta entrance accent frame on Fumo/Haixia longest main facade
+      if(!skipRedAccent && len>32){
+        pushBox(buckets.redBrickPier,mx+nx*0.26,h*0.46,mz+nz*0.26,7.4,h*0.92,0.44,ry);
+        pushBox(buckets.glassBlue,mx+nx*0.44,h*0.44,mz+nz*0.44,5.2,h*0.80,0.16,ry);
+      }
+    }
+  }
+
+  // Elevated enclosed glass skybridges matching aerial video links:
+  // 1) Engineering A(04042) <-> B(04040) <-> C(04041)
+  // 2) Wucheng(04007) <-> Jingcheng(04008)
+  // 3) Fuwan(04006) <-> Dacheng(04004)
+  // 4) Xinhuadu Business School 04049 & 04050 <-> 04051
+  for(const [idA,idB,y0,y1,w] of [
+    ['04042','04040',4.6,11.2,4.4],
+    ['04040','04041',4.6,11.2,4.4],
+    ['04007','04008',4.6,11.2,4.4],
+    ['04006','04004',4.8,11.6,4.6],
+    ['04049','04051',4.2,8.2,3.8],
+    ['04050','04051',4.2,8.2,3.8],
+  ]){
+    const ea=polyById.get(idA), eb=polyById.get(idB);
+    if(!ea||!eb)continue;
+    const pair=closestPairBetweenPolys(ea.pts,eb.pts);
+    if(pair.a&&pair.b)pushSkybridge(buckets.whiteFrame,buckets.glassBlue,buckets.darkMetal,pair.a,pair.b,y0,y1,w);
+  }
+
+  const skipGeneric=new Set(['04060','04043','04063','04001','04002','04003','04068','04047','04013','04010','04051','04012','04011','04066','04071','04045','04046']);
 
   for(const b of (meta.buildings||[])){
     const mid=b.mapid;
     const h=b.height||12;
+
+    // A. Engineering Bldgs A/B/C (04040/04041/04042) & Wucheng/Jingcheng (04007/04008): uniform-height 5F slabs -> bold white pilasters & floor cornices
+    if(['04040','04041','04042','04007','04008'].includes(mid)){
+      const entry=polyById.get(mid);
+      if(entry)dressCollegeFacade(entry.pts,h,b.floors||5,true);
+      continue;
+    }
+
+    // B. Fumo & Haixia Teaching Bldgs (04070/04072): multi-tier footprints -> only apply safe 2F-height warm red entrance bay on main facade (zero tall cages over lower annexes!)
+    if(['04070','04072'].includes(mid)){
+      const entry=polyById.get(mid);
+      if(entry){
+        let bestLen=0, best=null;
+        for(let i=0;i<entry.pts.length;i++){
+          const a=entry.pts[i], c=entry.pts[(i+1)%entry.pts.length];
+          const dx=c[0]-a[0], dz=c[1]-a[1], len=Math.hypot(dx,dz);
+          if(len>bestLen){
+            let nx=-dz/len, nz=dx/len;
+            const mx=(a[0]+c[0])*0.5, mz=(a[1]+c[1])*0.5;
+            if(pointInPoly(mx+nx*0.4,mz+nz*0.4,entry.pts)){nx=-nx;nz=-nz}
+            bestLen=len;best={mx,mz,nx,nz,ry:Math.atan2(nx,nz)};
+          }
+        }
+        if(best && bestLen>20){
+          const eh=Math.min(10.5,h-4.5);
+          pushBox(buckets.redBrickPier,best.mx+best.nx*0.24,eh*0.5,best.mz+best.nz*0.24,8.2,eh,0.42,best.ry);
+          pushBox(buckets.glassBlue,best.mx+best.nx*0.42,eh*0.48,best.mz+best.nz*0.42,5.6,eh-1.2,0.16,best.ry);
+          pushBox(buckets.whiteFrame,best.mx+best.nx*0.30,eh+0.18,best.mz+best.nz*0.30,8.8,0.34,0.68,best.ry);
+        }
+      }
+      continue;
+    }
+
+    // C. Fine Arts II (04066) & Fumo Lab (04071): pure white modern flat roof cap + dark parapet + rooftop skylight/penthouse
+    if(mid==='04066'||mid==='04071'){
+      const entry=polyById.get(mid);
+      if(entry){
+        const pts=entry.pts;
+        // Flat roof deck sealing cleanly where wrong pitched roof was stripped
+        pushFlatPolygonCap(buckets.whiteFrame,pts,h-0.25,h+0.12);
+        for(let i=0;i<pts.length;i++){
+          const a=pts[i], c=pts[(i+1)%pts.length];
+          const dx=c[0]-a[0], dz=c[1]-a[1], len=Math.hypot(dx,dz);
+          if(len<1)continue;
+          let nx=-dz/len, nz=dx/len;
+          const mx=(a[0]+c[0])*0.5, mz=(a[1]+c[1])*0.5;
+          if(pointInPoly(mx+nx*0.4,mz+nz*0.4,pts)){nx=-nx;nz=-nz}
+          const ry=Math.atan2(nx,nz), tx=nz, tz=-nx;
+          // Crisp modern white parapet + dark coping cap
+          pushBox(buckets.whiteFrame,mx+nx*0.06,h+0.55,mz+nz*0.06,len+0.20,0.88,0.28,ry);
+          pushBox(buckets.darkMetal,mx+nx*0.06,h+1.04,mz+nz*0.06,len+0.24,0.12,0.34,ry);
+          // Deep vertical modern architectural fins along long facades
+          if(len>14){
+            const cnt=Math.max(4,Math.round(len/4.6));
+            for(let k=0;k<=cnt;k++){
+              const off=(k/cnt-0.5)*len;
+              pushBox(buckets.whiteFrame,mx+tx*off+nx*0.18,h*0.5,mz+tz*off+nz*0.18,0.42,h,0.38,ry);
+            }
+          }
+        }
+        const [bx,,bz]=b.center;
+        if(mid==='04071'){
+          // Aerial Video 2 00:37-38: signature turquoise rooftop skylight/equipment volume on Fumo Lab
+          pushBox(buckets.turquoiseCap,bx,h+1.45,bz,16.5,2.6,8.2,0);
+          pushBox(buckets.whiteFrame,bx,h+2.85,bz,17.0,0.24,8.7,0);
+        }else{
+          // Aerial Video 2 00:32-36: crisp white rooftop stair/mechanical penthouses on Fine Arts II
+          for(const [ox,oz] of [[-12,-14],[12,14]]){
+            if(pointInPoly(bx+ox,bz+oz,pts)){
+              pushBox(buckets.whiteFrame,bx+ox,h+1.55,bz+oz,8.5,2.9,6.0,0);
+              pushBox(buckets.darkMetal,bx+ox,h+3.05,bz+oz,8.8,0.16,6.3,0);
+            }
+          }
+        }
+      }
+      continue;
+    }
+
+    // D. Fuwan Bldg (04006, tiered tower + 5F wings): clean blue glass entrance/curtain bay kept strictly below main 5F eave (zero skeletal cages or roof clipping!)
+    if(mid==='04006'){
+      const entry=polyById.get(mid);
+      if(entry){
+        let bestLen=0, best=null;
+        for(let i=0;i<entry.pts.length;i++){
+          const a=entry.pts[i], c=entry.pts[(i+1)%entry.pts.length];
+          const dx=c[0]-a[0], dz=c[1]-a[1], len=Math.hypot(dx,dz);
+          if(len>bestLen){
+            let nx=-dz/len, nz=dx/len;
+            const mx=(a[0]+c[0])*0.5, mz=(a[1]+c[1])*0.5;
+            if(pointInPoly(mx+nx*0.4,mz+nz*0.4,entry.pts)){nx=-nx;nz=-nz}
+            bestLen=len;best={mx,mz,nx,nz,ry:Math.atan2(nx,nz)};
+          }
+        }
+        if(best){
+          const bh=13.2; // stays cleanly beneath the pitched red eave line of Fuwan's main wing
+          const cx=best.mx+best.nx*0.48, cz=best.mz+best.nz*0.48;
+          pushBox(buckets.glassBlue,cx,bh*0.5,cz,8.8,bh-0.4,0.75,best.ry);
+          for(const s of [-1,1])pushBox(buckets.whiteFrame,cx+Math.cos(best.ry)*s*4.6,bh*0.5,cz-Math.sin(best.ry)*s*4.6,0.58,bh+0.2,0.96,best.ry);
+          pushBox(buckets.whiteFrame,cx,bh+0.18,cz,9.9,0.42,1.08,best.ry);
+        }
+      }
+      continue;
+    }
+
+    // E. Dining Halls 2 & 3 (04045 Huangyuan & 04046 Meiyuan): rooftop HVAC chillers/ducts + Meiyuan signature red horizontal facade band
+    if(mid==='04045'||mid==='04046'){
+      const entry=polyById.get(mid);
+      if(entry){
+        const pts=entry.pts;
+        const [bx,,bz]=b.center;
+        // Rooftop industrial HVAC chillers & silver exhaust ducts clearly seen in Video 1 00:05-06
+        for(const [ox,oz,w,d] of [[-7,-4,4.8,2.6],[4,-5,4.2,2.4],[-2,5,5.4,2.8],[10,3,3.6,2.2]]){
+          if(pointInPoly(bx+ox,bz+oz,pts)){
+            pushBox(buckets.hvacBox,bx+ox,h+0.95,bz+oz,w,1.65,d,0);
+            pushBox(buckets.darkMetal,bx+ox,h+1.82,bz+oz,w-0.4,0.14,d-0.4,0);
+          }
+        }
+        // Horizontal ventilation duct runs on roof
+        pushBox(buckets.hvacBox,bx,h+0.55,bz-1.2,18.0,0.65,0.85,0.2);
+        // Signature red horizontal architectural fascia stripe on straight main faces of Meiyuan Canteen (04046)
+        // (skip short curved corner chords so straight bars never clip into the curved corner parapet)
+        if(mid==='04046'){
+          for(let i=0;i<pts.length;i++){
+            const a=pts[i], c=pts[(i+1)%pts.length];
+            const dx=c[0]-a[0], dz=c[1]-a[1], len=Math.hypot(dx,dz);
+            if(len<13)continue;
+            let nx=-dz/len, nz=dx/len;
+            const mx=(a[0]+c[0])*0.5, mz=(a[1]+c[1])*0.5;
+            if(pointInPoly(mx+nx*0.4,mz+nz*0.4,pts)){nx=-nx;nz=-nz}
+            const ry=Math.atan2(nx,nz);
+            pushBox(buckets.canteenRed,mx+nx*0.24,h-1.35,mz+nz*0.24,len-0.4,0.82,0.22,ry);
+            pushBox(buckets.whiteFrame,mx+nx*0.20,h+0.22,mz+nz*0.20,len-0.2,0.46,0.26,ry);
+          }
+        }
+      }
+      continue;
+    }
+
+    // F. Rongqiao Cultural & Sports Center (04011): tall white colonnaded front portico & grand entrance steps (Video 2 00:24-28)
+    if(mid==='04011'){
+      const entry=polyById.get(mid);
+      if(entry){
+        // Place tall white-columned front portico along the prominent east/southeast plaza-facing facade
+        let bestLen=0, best=null;
+        for(let i=0;i<entry.pts.length;i++){
+          const a=entry.pts[i], c=entry.pts[(i+1)%entry.pts.length];
+          const dx=c[0]-a[0], dz=c[1]-a[1], len=Math.hypot(dx,dz);
+          if(len<18)continue;
+          let nx=-dz/len, nz=dx/len;
+          const mx=(a[0]+c[0])*0.5, mz=(a[1]+c[1])*0.5;
+          if(pointInPoly(mx+nx*0.4,mz+nz*0.4,entry.pts)){nx=-nx;nz=-nz}
+          // Prefer south/east plaza-facing long facade
+          if(nx*0.5+nz*0.86>0.2 && len>bestLen){
+            bestLen=len;best={mx,mz,nx,nz,ry:Math.atan2(nx,nz),tx:nz,tz:-nx};
+          }
+        }
+        if(best){
+          const pw=Math.min(24,bestLen*0.58), pd=4.4, ph=8.4;
+          const px=best.mx+best.nx*2.2, pz=best.mz+best.nz*2.2;
+          // Raised portico podium & 4-step wide approach stairs
+          pushBox(buckets.whiteFrame,px,0.45,pz,pw+1.2,0.90,pd+0.6,best.ry);
+          for(let s=0;s<4;s++){
+            const sh=0.18+(3-s)*0.18;
+            pushBox(buckets.hvacBox,px+best.nx*(pd*0.5+0.4+s*0.42),sh*0.5,pz+best.nz*(pd*0.5+0.4+s*0.42),pw+0.4,sh,0.44,best.ry);
+          }
+          // 6 tall monumental white columns + crisp white entablature + glazed lobby backdrop
+          for(let k=0;k<6;k++){
+            const off=(k/5-0.5)*(pw-1.4);
+            const cx=px+best.tx*off+best.nx*(pd*0.5-0.45);
+            const cz=pz+best.tz*off+best.nz*(pd*0.5-0.45);
+            pushBox(buckets.whiteFrame,cx,ph*0.5+0.4,cz,0.72,ph-0.8,0.72,best.ry);
+          }
+          pushBox(buckets.whiteFrame,px,ph+0.35,pz,pw+1.8,0.92,pd+1.2,best.ry);
+          pushBox(buckets.glassBlue,best.mx+best.nx*0.25,ph*0.5+0.2,best.mz+best.nz*0.25,pw-1.2,ph-1.0,0.22,best.ry);
+        }
+      }
+      continue;
+    }
 
     // 2. 04052 / 04053 / 04054 (Marine Research / Science Innovation 1#-3#):
     //    Upgrade flat glass-box labs to match Video 3 00:32-37: charcoal hip roofs + white eaves + red-brown brick vertical piers + white corner frames!
@@ -483,6 +791,9 @@ export function addCampusUpgrades(scene,meta,handles){
     poolWater:new T.MeshStandardMaterial({name:'up_pool_water',color:0x2da9c4,roughness:.12,metalness:.08}),
     domeWhite:new T.MeshStandardMaterial({name:'up_obs_dome',color:0xf4f5f2,roughness:.44,metalness:.10}),
     domeSlit:new T.MeshStandardMaterial({name:'up_obs_slit',color:0x232a2e,roughness:.36,metalness:.30}),
+    turquoiseCap:new T.MeshStandardMaterial({name:'up_turquoise_cap',color:0x2b8c8e,roughness:.52,metalness:.16}),
+    glassBlue:new T.MeshStandardMaterial({name:'up_skybridge_glass',color:0x274c6b,roughness:.18,metalness:.32,envMapIntensity:1.35}),
+    canteenRed:new T.MeshStandardMaterial({name:'up_canteen_red',color:0xa82e2b,roughness:.62,metalness:.08}),
   };
 
   for(const [key,list] of Object.entries(buckets)){
