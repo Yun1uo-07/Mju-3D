@@ -3,322 +3,676 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="description" content="Mju-3D 非官方校园漫游。沿南门走进闽江大学，探索图书馆、教学楼和青芝河。">
-  <title>闽大同游 · 教学区精修版</title>
+  <meta name="description" content="Mju-3D 开放世界校园漫游。沿南门走进闽江大学，探索图书馆、教学楼、青芝河与山林校园。">
+  <title>闽大同游 · 闽江大学开放世界漫游</title>
   <link rel="icon" href="data:,">
-  <style>* { box-sizing:border-box }
-:root { --green:#116b60; --ink:#193d3b; --gap:22px; --paper:rgba(255,255,255,.96); --shadow:0 4px 18px #112e3426,0 1px 3px #112e3412 }
-html,body { margin:0; width:100%; height:100%; overflow:hidden; color:var(--ink); font:14px/1.55 "Microsoft YaHei UI","PingFang SC",sans-serif; background:#cde5ed }
+  <style>
+* { box-sizing:border-box }
+:root {
+  --bg-obsidian:rgba(9,27,26,.80);
+  --bg-panel:rgba(9,28,27,.92);
+  --bg-hover:rgba(24,69,62,.88);
+  --green:#146d60;
+  --jade:#6ee7c8;
+  --gold:#d9b978;
+  --gold-hi:#f6e2b3;
+  --gold-line:rgba(217,185,120,.34);
+  --gold-soft:rgba(217,185,120,.14);
+  --ink:#f5f2e8;
+  --muted:#a4c0b7;
+  --gap:20px;
+  --dock:max(18px,env(safe-area-inset-bottom));
+  --shadow:0 10px 30px rgba(2,14,15,.44), inset 0 1px 0 rgba(246,226,179,.13);
+}
+html,body { margin:0; width:100%; height:100%; overflow:hidden; color:var(--ink); font:14px/1.55 "Microsoft YaHei UI","PingFang SC",system-ui,sans-serif; background:#091d1d }
 button,input,select { font:inherit; color:inherit; border:0; background:none }
-button { cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; padding:0; white-space:nowrap; transition:background .16s, color .16s }
-button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:3px solid #fea54b; outline-offset:2px }
-button:hover { background:#e1f1eb; color:#106c5e }
+button { cursor:pointer; display:flex; align-items:center; justify-content:center; gap:7px; padding:0; white-space:nowrap; transition:background .16s,color .16s,border-color .16s,transform .12s }
+button:active { transform:scale(.97) }
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:2px solid var(--gold-hi); outline-offset:2px }
+button:hover { background:var(--bg-hover); color:var(--gold-hi) }
 [hidden],body.clean>*:not(main) { display:none!important }
 i { display:inline-flex; font-style:normal }
-.lucide { width:20px; height:20px; stroke-width:1.9; flex-shrink:0 }
-.glass { background:var(--paper); box-shadow:var(--shadow); border:1px solid #ffffffa8; border-radius:16px; backdrop-filter:blur(14px) }
-.square { height:46px; width:46px; border-radius:14px }
-.solid,button.active { color:white; background:var(--green) }
-.solid:hover, button.active:hover { background:#0a584f; color:#fff }
-main, #loading,#labels { position:fixed; inset:0 }
+.lucide { width:18px; height:18px; stroke-width:1.85; flex-shrink:0 }
+
+/* Unified Emerald-Obsidian + Gilt Gold Surface */
+.glass {
+  background:var(--bg-obsidian);
+  color:var(--ink);
+  box-shadow:var(--shadow);
+  border:1px solid var(--gold-line);
+  border-radius:14px;
+  backdrop-filter:blur(16px);
+}
+.square { height:42px; width:42px; border-radius:12px }
+.solid,button.active {
+  color:#091f1d;
+  background:linear-gradient(135deg,#f3d99d 0%,#cfa65b 100%);
+  border-color:rgba(255,244,214,.65);
+  font-weight:600;
+}
+.solid:hover,button.active:hover {
+  background:linear-gradient(135deg,#fae6b5 0%,#deb76a 100%);
+  color:#071918;
+}
+
+main,#loading,#labels { position:fixed; inset:0 }
 main canvas { display:block; touch-action:none; outline:none }
-#loading { display:grid; place-content:center; justify-items:center; gap:16px; z-index:20; background:#e6f1eb }
-.spinner { width:35px; height:35px; border:3px solid #116b6022; border-top-color:var(--green); border-radius:50%; animation:spin .85s linear infinite }
-@keyframes spin { to {transform:rotate(1turn)} }
+
+/* Atmospheric Loading Veil */
+#loading {
+  display:grid; place-content:center; justify-items:center; gap:18px; z-index:30;
+  background:radial-gradient(circle at 50% 42%,#133936 0%,#081b1b 72%);
+  color:var(--gold-hi);
+}
+.spinner {
+  width:42px; height:42px;
+  border:2px solid rgba(217,185,120,.22);
+  border-top-color:var(--gold-hi);
+  border-right-color:var(--jade);
+  border-radius:50%;
+  animation:spin .95s cubic-bezier(.4,0,.2,1) infinite;
+}
+#loading-text { font:500 14px/1.4 "Microsoft YaHei UI",sans-serif; letter-spacing:.14em; color:var(--gold-hi) }
+@keyframes spin { to { transform:rotate(1turn) } }
+
+/* Aerial Map Mode Chrome */
 header,aside,nav,#btn-walk,#tools,#minimap { position:fixed; display:flex; align-items:center }
-header,aside { top:var(--gap); z-index:5; gap:12px }
-header { left:var(--gap); z-index:6 }
-.brand { gap:11px; padding:10px 17px 10px 11px; font:700 21px/1.15 STKaiti,KaiTi,serif; letter-spacing:3px; text-align:left }
-.brand small { display:block; font:600 8px/1.1 Arial,sans-serif; letter-spacing:.72px; margin-top:5px; color:var(--green) }
-.finder { position:relative; width:min(306px,28vw) }
-.input-wrap { display:flex; align-items:center; gap:12px; padding:0 10px 0 17px; height:50px; color:#597470 }
-.input-wrap:focus-within { box-shadow:var(--shadow),0 0 0 2px #116b60 }
+header,aside { top:var(--gap); z-index:6; gap:10px }
+header { left:var(--gap); z-index:7 }
+.brand {
+  gap:10px; padding:6px 14px 6px 7px;
+  font:700 18px/1.15 STKaiti,"Songti SC",KaiTi,serif;
+  letter-spacing:2px; text-align:left; color:var(--gold-hi);
+}
+.brand svg { width:36px; height:36px; flex-shrink:0 }
+.brand small { display:block; font:600 8px/1.1 system-ui,sans-serif; letter-spacing:.16em; margin-top:3px; color:var(--jade) }
+.finder { position:relative; width:min(300px,28vw) }
+.input-wrap { display:flex; align-items:center; gap:10px; padding:0 8px 0 14px; height:46px; color:var(--muted) }
+.input-wrap:focus-within { border-color:var(--gold-hi); box-shadow:var(--shadow),0 0 0 1px var(--gold) }
 .input-wrap input { min-width:0; flex:1; padding:6px 0; outline:none; color:var(--ink) }
-input::placeholder {color:#758885}
-.input-wrap button { border-radius:9px; color:var(--green); width:34px; height:34px; background:#e7f3ed }
-aside { right:var(--gap); gap:9px; padding-top:5px }
-.segmented { display:flex; padding:4px; gap:3px; background:#e8efec; border-radius:12px }
-.segmented button { height:32px; border-radius:9px; flex:1; font-size:13px }
-#time-bar { background:var(--paper); border-radius:15px }
-#time-bar button { height:36px; width:40px; border-radius:11px }
-#time-bar .active { color:#ab6307; background:#ffefce }
-#time-bar [data-time=night].active { color:#5559a2; background:#dcdffb }
-.panel { position:absolute; top:calc(100% + 12px); width:100%; max-height:calc(100dvh - 138px); overflow:auto; padding:16px; font-size:13px; scrollbar-width:thin }
+input::placeholder { color:#88a89f }
+.input-wrap button { border-radius:9px; color:var(--gold-hi); width:32px; height:32px; background:rgba(217,185,120,.14); border:1px solid rgba(217,185,120,.26) }
+.input-wrap button:hover { background:rgba(217,185,120,.28) }
+
+aside { right:var(--gap); padding:4px; gap:2px; border-radius:14px; background:var(--bg-obsidian); border:1px solid var(--gold-line); box-shadow:var(--shadow); backdrop-filter:blur(16px) }
+aside .glass:is(.square,#time-bar) { box-shadow:none; border:none; background:transparent; backdrop-filter:none }
+aside .square { width:38px; height:38px }
+aside #time-bar { padding:2px 6px 2px 2px; margin-right:4px; border-right:1px solid rgba(217,185,120,.22); border-radius:0 }
+.segmented { display:flex; padding:3px; gap:3px; background:rgba(5,17,17,.65); border:1px solid rgba(217,185,120,.2); border-radius:11px }
+.segmented button { height:32px; border-radius:8px; flex:1; font-size:13px; color:var(--muted) }
+#time-bar button { height:34px; width:34px; border-radius:9px; color:var(--muted) }
+#time-bar .active { color:#091f1d; background:linear-gradient(135deg,#f8df9c,#d8a857) }
+#time-bar [data-time=night].active { color:#091726; background:linear-gradient(135deg,#a9c6ff,#7797e8) }
+
+.panel {
+  position:absolute; top:calc(100% + 10px); width:100%;
+  max-height:calc(100dvh - 138px); overflow:auto; padding:15px; font-size:13px;
+  scrollbar-width:thin; scrollbar-color:var(--gold-line) transparent;
+  background:var(--bg-panel);
+}
 #settings { right:0; width:308px }
-#floor-building { width:100%;margin-bottom:7px }
+#floor-building { width:100%; margin-bottom:8px }
 #floor-bar button { min-width:25px }
 #floor-bar button:nth-child(-n+2) { flex:1.55 }
-#tower-focus { font-size:13px;font-weight:600;color:var(--green);background:#e2f2eb;border-radius:10px;width:100%;height:34px;margin-bottom:8px }
-.between { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:35px }
-.between strong { font-size:15px }
-.between button { width:30px; height:30px; border-radius:9px }
-.panel input[type=checkbox] { accent-color:var(--green); width:17px; height:17px }
-.panel h3 { font-size:14px; margin:10px 0 5px }
-.panel p,#stats-box { color:#55716c; margin:5px 0 10px; font-size:12px }
-#origin { margin:5px 0 10px }
-select { flex:1; padding:7px; border-radius:8px; background:#e8f0ed }
+#tower-focus { font-size:13px; font-weight:600; color:var(--gold-hi); background:rgba(217,185,120,.14); border:1px solid var(--gold-line); border-radius:10px; width:100%; height:34px; margin-bottom:8px }
+.between { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:34px }
+.between strong { font-size:14px; color:var(--gold-hi); letter-spacing:.04em }
+.between button { width:28px; height:28px; border-radius:8px; color:var(--muted) }
+.panel input[type=checkbox] { accent-color:var(--gold); width:16px; height:16px }
+.panel h3 { font-size:12px; letter-spacing:.08em; text-transform:uppercase; color:var(--gold); margin:12px 0 6px }
+.panel p,#stats-box { color:var(--muted); margin:5px 0 10px; font-size:12px }
+#origin { margin:5px 0 10px; color:var(--muted) }
+select { flex:1; padding:7px 9px; border-radius:8px; background:rgba(6,19,19,.86); color:var(--ink); border:1px solid rgba(217,185,120,.26) }
+select option { background:#0b2322; color:#f5f2e8 }
 #search-results { max-height:42dvh; overflow:auto; scrollbar-width:thin }
-.res-item { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; border-bottom:1px solid #d5e2dd }
-.res-title { display:block; text-align:left; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; padding:8px 3px }
-.res-title small { color:#68817a; padding-left:7px }
-.nav-go { padding:4px 7px; color:var(--green); border-radius:7px }
-.panel .solid { width:100%; border-radius:10px; margin-top:12px; height:39px }
-details { margin-top:14px }
-summary { cursor:pointer }
-#tools { top:49%; right:var(--gap); flex-direction:column; gap:10px; transform:translateY(-50%) }
-#north { border-radius:50%; width:52px; height:52px; font:bold 10px Arial; flex-direction:column; gap:1px }
-#north svg { width:28px; height:28px }
-#zoom { overflow:hidden; border-radius:14px }
-#zoom button { width:44px; height:43px }
-#plus { border-bottom:1px solid #d7e3df }
-nav { bottom:var(--gap); left:50%; transform:translateX(-50%); padding:6px; gap:2px; border-radius:20px }
-nav button { padding:0 clamp(11px,1.15vw,20px); font-size:14px; font-weight:600; height:46px; border-radius:14px }
-#btn-walk { right:var(--gap); bottom:calc(var(--gap) + 3px); height:53px; padding:0 23px; font-weight:600; font-size:15px; box-shadow:var(--shadow); border:1px solid #ffffff60; border-radius:17px }
-#btn-walk .lucide { width:22px; height:22px }
-#minimap { bottom:var(--gap); left:var(--gap); border:4px solid #fff; overflow:hidden; border-radius:18px; background:#e8f0ed }
-#plan { width:154px; height:135px; cursor:crosshair }
-#fold { position:absolute; bottom:4px; left:4px; width:31px; height:31px; background:#fff; border-radius:9px; box-shadow:0 2px 6px #16342c24 }
+.res-item { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:42px; border-bottom:1px solid rgba(217,185,120,.14) }
+.res-title { display:block; text-align:left; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; padding:7px 4px; color:var(--ink); border-radius:8px }
+.res-title small { color:var(--jade); padding-left:7px; font-size:11px }
+.nav-go { padding:4px 9px; color:var(--gold-hi); background:rgba(217,185,120,.14); border:1px solid rgba(217,185,120,.26); border-radius:7px; font-size:12px }
+.panel .solid { width:100%; border-radius:10px; margin-top:12px; height:38px }
+details { margin-top:12px }
+summary { cursor:pointer; color:var(--gold) }
+
+#tools { top:50%; right:var(--gap); flex-direction:column; gap:2px; transform:translateY(-50%); border-radius:14px; padding:4px; background:var(--bg-obsidian); border:1px solid var(--gold-line); box-shadow:var(--shadow); backdrop-filter:blur(16px) }
+#tools .glass { box-shadow:none; border:none; backdrop-filter:none; background:transparent }
+#north { border-radius:50%; width:40px; height:44px; font:700 10px system-ui; flex-direction:column; gap:1px; color:var(--gold-hi) }
+#north svg { width:24px; height:24px }
+#tools .square,#zoom button { width:40px; height:38px; border-radius:9px; color:var(--ink) }
+#zoom { overflow:hidden; border-radius:10px }
+#plus { border-bottom:1px solid rgba(217,185,120,.18) }
+
+#map-menu { position:fixed; top:var(--gap); right:var(--gap); width:44px; height:44px; z-index:7; border-radius:13px }
+#map-menu[aria-expanded=true] { background:linear-gradient(135deg,#f3d99d,#cfa65b); color:#091f1d }
+.walking #map-menu,body:not(.walking,.map-tools) :is(aside,#tools) { display:none }
+.map-tools aside { top:calc(var(--gap) + 52px) }
+.map-tools #tools { display:flex; flex-direction:row; top:calc(var(--gap) + 106px); bottom:auto; transform:none; z-index:5 }
+.map-tools #zoom { display:flex }
+.map-tools #plus { border-bottom:0; border-right:1px solid rgba(217,185,120,.18) }
+.map-tools #tools #north { height:38px }
+.map-tools aside:has(#settings:not([hidden])) ~ #tools { display:none }
+.map-tools #settings { max-height:calc(100dvh - var(--gap) - 134px) }
+
+/* Bottom Aerial Dock */
+nav {
+  bottom:var(--gap); left:50%; transform:translateX(-50%);
+  padding:5px; gap:4px; border-radius:16px;
+  max-width:calc(100vw - 320px); z-index:5;
+}
+nav button { flex:none; padding:0 14px; font-size:13px; height:40px; border-radius:10px; color:var(--ink) }
+nav:not(.expanded) [data-jump] { display:none }
+nav:not(.expanded) { width:auto }
+nav:not(.expanded) button { min-width:82px }
+nav:not(.expanded) #challenge { order:2 }
+#challenge { color:var(--gold-hi); background:transparent }
+#challenge:hover { background:rgba(217,185,120,.16); color:var(--gold-hi) }
+#places { color:var(--jade) }
+#places[aria-expanded=true] { background:rgba(110,231,200,.18); color:var(--gold-hi) }
+nav.expanded { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); width:660px; max-width:calc(100% - 26px); padding:10px; max-height:calc(100dvh - 128px); overflow:auto; scrollbar-width:thin }
+nav.expanded button { font-size:13px; justify-content:flex-start; flex-direction:row; gap:8px; padding:0 11px; height:41px }
+nav.expanded .lucide { width:16px; color:var(--gold) }
+
+#btn-walk {
+  right:var(--gap); bottom:var(--gap); height:48px; padding:0 20px;
+  font-weight:600; font-size:14px; letter-spacing:.04em;
+  box-shadow:0 8px 26px rgba(4,16,16,.48),0 0 0 1px rgba(246,226,179,.45);
+  border-radius:14px; z-index:6;
+}
+#btn-walk .lucide { width:19px; height:19px }
+
+/* Aerial Minimap */
+#minimap { bottom:var(--gap); left:var(--gap); border:2px solid var(--gold-line); overflow:hidden; border-radius:16px; background:#0b2322; z-index:5 }
+#plan { width:154px; height:135px; cursor:crosshair; display:block }
+#fold { position:absolute; bottom:5px; left:5px; width:30px; height:30px; background:rgba(9,27,26,.88); color:var(--gold-hi); border:1px solid var(--gold-line); border-radius:8px }
 #minimap.folded #plan { display:none }
 #minimap.folded #fold { position:static; width:40px; height:40px }
-#labels { pointer-events:none }
-.pin { position:absolute; left:0; top:0; pointer-events:auto; height:30px; border-radius:10px; padding:0 10px 0 8px; font:600 12px/1.2 "Microsoft YaHei UI",sans-serif; color:#193d3b; background:#fffffff5; box-shadow:0 2px 8px #112d3350; gap:5px; will-change:transform }
-.pin .lucide { width:15px; height:15px; color:var(--green); stroke-width:2.1 }
-.pin::after, .pin::before { content:""; position:absolute; top:100%; left:50%; transform:translateX(-50%); background:white; box-shadow:0 2px 4px #1234 }
-.pin::after { width:1.5px; height:17px }
-.pin::before { top:calc(100% + 15px); background:var(--green); width:6px; height:6px; border:2px solid white; border-radius:50% }
-.pin:hover { color:white; background:var(--green) }
-.pin:hover svg { color:white }
-#hud-bottom { position:fixed; bottom:106px; left:50%; transform:translateX(-50%); background:#102e30dc; color:white; padding:10px 18px; border-radius:14px; pointer-events:none; font-size:13px; width:max-content; max-width:86vw; text-align:center }
-#credit { position:fixed; right:8px; bottom:0; background:#ffffffe6; font-size:10px; padding:0 4px }
-#crosshair,#walk-keys,.walking nav,.walking #labels,.walking #tools,.walking #minimap { display:none }
-.walking #crosshair { display:block; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); box-shadow:0 1px 4px #1237; width:10px; height:10px; border:2px solid white; border-radius:50%; pointer-events:none }
-.walking #hud-bottom {bottom:34px}
-.walking #walk-keys { position:fixed; bottom:20px; left:18px; grid-template-columns:repeat(3,44px); gap:4px; touch-action:none }
-#walk-keys button { background:#ffffffcc; border-radius:12px; height:44px; touch-action:none }
+
+/* 3D Floating Landmark Pins */
+#labels { pointer-events:none; z-index:3 }
+.pin {
+  position:absolute; left:0; top:0; pointer-events:auto;
+  height:28px; border-radius:9px; padding:0 10px 0 8px;
+  font:600 12px/1.2 "Microsoft YaHei UI",sans-serif;
+  color:var(--ink); background:rgba(9,28,27,.86);
+  border:1px solid rgba(217,185,120,.42);
+  box-shadow:0 4px 14px rgba(3,14,15,.46); gap:5px; will-change:transform;
+}
+.pin .lucide { width:14px; height:14px; color:var(--gold-hi); stroke-width:2 }
+.pin::after,.pin::before { content:""; position:absolute; top:100%; left:50%; transform:translateX(-50%) }
+.pin::after { width:1.5px; height:16px; background:linear-gradient(to bottom,var(--gold),rgba(217,185,120,.15)) }
+.pin::before { top:calc(100% + 14px); background:var(--gold-hi); width:6px; height:6px; border:1.5px solid #091d1d; border-radius:50%; box-shadow:0 0 8px var(--gold) }
+.pin:hover { color:#091d1d; background:linear-gradient(135deg,#f3d99d,#cfa65b); border-color:#fff }
+.pin:hover svg { color:#091d1d }
+
+/* Status Toast */
+#hud-bottom {
+  position:fixed; bottom:96px; left:50%; transform:translateX(-50%);
+  background:var(--bg-panel); color:var(--gold-hi);
+  border:1px solid var(--gold-line);
+  padding:8px 18px; border-radius:12px; pointer-events:none;
+  font-size:13px; letter-spacing:.03em; width:max-content; max-width:86vw; text-align:center;
+  box-shadow:var(--shadow); backdrop-filter:blur(14px); z-index:9;
+}
+#credit { position:fixed; right:8px; bottom:2px; background:rgba(9,27,26,.76); color:var(--muted); font-size:10px; padding:1px 6px; border-radius:4px; z-index:4 }
+
+/* =========================================================
+   OPEN-WORLD WALKING GAME HUD (body.walking)
+   ========================================================= */
+#crosshair,#walk-keys,#walk-menu,#walk-options,#ride-dash,
+#hud-compass,#hud-zone,#hud-radar,#hud-quest,#hud-sprint,
+.life-top,#interact,body:not(.walking) #guide { display:none }
+
+.walking nav,.walking #labels,.walking #tools,.walking #minimap { display:none }
+.walking:not(.walk-tools) :is(header,aside) { display:none }
+.walking.third #crosshair { display:none }
+.walking main canvas { cursor:grab }
+.walking main canvas:active { cursor:grabbing }
+.walking #crosshair {
+  display:block; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%);
+  width:8px; height:8px; border:1.5px solid rgba(246,226,179,.9); border-radius:50%;
+  box-shadow:0 0 6px rgba(0,0,0,.6); pointer-events:none; z-index:4;
+}
+
+/* 1. Top Open-World Compass Bar */
+.walking:not(.clean,.walk-tools) #hud-compass {
+  display:flex; flex-direction:column; align-items:center;
+  position:fixed; top:14px; left:50%; transform:translateX(-50%);
+  width:min(360px,35vw); pointer-events:none; z-index:6;
+}
+.compass-track {
+  position:relative; width:100%; height:30px; overflow:hidden;
+  background:linear-gradient(90deg,transparent 0%,rgba(8,25,25,.76) 14%,rgba(8,25,25,.82) 50%,rgba(8,25,25,.76) 86%,transparent 100%);
+  border-bottom:1px solid rgba(217,185,120,.28);
+  mask-image:linear-gradient(90deg,transparent 0%,#000 14%,#000 86%,transparent 100%);
+  -webkit-mask-image:linear-gradient(90deg,transparent 0%,#000 14%,#000 86%,transparent 100%);
+}
+.compass-caret {
+  position:absolute; top:0; left:50%; transform:translateX(-50%);
+  width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent;
+  border-top:6px solid var(--gold-hi); filter:drop-shadow(0 0 4px rgba(246,226,179,.7)); z-index:3;
+}
+#compass-tape { position:absolute; inset:0; will-change:transform }
+#compass-tape span {
+  position:absolute; top:5px; transform:translateX(-50%);
+  font-variant-numeric:tabular-nums; user-select:none; white-space:nowrap;
+}
+#compass-tape .c-cardinal { font:700 13px/1 STKaiti,"Songti SC",serif; color:var(--gold-hi); letter-spacing:.04em; text-shadow:0 1px 4px rgba(0,0,0,.75) }
+#compass-tape .c-inter { font:500 10px/1 "Microsoft YaHei UI",sans-serif; color:var(--muted); top:7px }
+#compass-tape .c-tick { width:1px; height:5px; top:22px; background:rgba(217,185,120,.36) }
+#compass-pins { position:absolute; inset:0; z-index:2 }
+.c-pin {
+  position:absolute; top:20px; left:0; width:7px; height:7px;
+  margin-left:-3.5px; transform-origin:center; will-change:transform;
+}
+.c-pin::before {
+  content:""; display:block; width:7px; height:7px; transform:rotate(45deg);
+  background:var(--gold-hi); border:1px solid #081c1c;
+  box-shadow:0 0 8px rgba(246,226,179,.85);
+}
+.c-pin[data-kind=stop]::before { background:var(--jade); box-shadow:0 0 6px rgba(110,231,200,.7) }
+.c-pin[data-kind=done]::before { width:6px; height:6px; background:rgba(164,192,183,.75); box-shadow:none }
+.c-pin.edge { opacity:.55 }
+#compass-target {
+  margin-top:4px; font:500 11px/1.2 "Microsoft YaHei UI",sans-serif;
+  color:var(--gold-hi); letter-spacing:.06em; font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 6px rgba(0,0,0,.85);
+  padding:2px 10px; border-radius:99px;
+  background:rgba(7,22,22,.56); border:1px solid rgba(217,185,120,.2);
+}
+#compass-target:empty { display:none }
+
+/* 2. Area Entry Banner */
+.walking:not(.clean) #hud-zone {
+  display:flex; flex-direction:column; align-items:center; gap:4px;
+  position:fixed; top:84px; left:50%; transform:translate(-50%,-10px);
+  pointer-events:none; z-index:6;
+  opacity:0; transition:opacity .45s ease,transform .45s cubic-bezier(.22,1,.36,1);
+}
+.walking:not(.clean) #hud-zone.show { opacity:1; transform:translate(-50%,0) }
+.zone-rule { display:flex; align-items:center; gap:10px; width:260px }
+.zone-rule::before,.zone-rule::after { content:""; flex:1; height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent) }
+.zone-diamond { width:6px; height:6px; background:var(--gold-hi); transform:rotate(45deg); box-shadow:0 0 8px var(--gold) }
+#zone-zh {
+  font:700 22px/1.25 STKaiti,"Songti SC",KaiTi,serif;
+  color:#fff8e6; letter-spacing:.22em; padding-left:.22em;
+  text-shadow:0 2px 14px rgba(4,16,16,.92),0 0 22px rgba(217,185,120,.32);
+}
+#zone-en {
+  font:600 10px/1.2 system-ui,sans-serif;
+  color:var(--gold); letter-spacing:.26em; padding-left:.26em;
+  text-shadow:0 1px 8px rgba(4,16,16,.9);
+}
+
+/* 3. Top-Left Circular Game Radar Minimap */
+.walking:not(.clean,.walk-tools) #hud-radar {
+  display:block; position:fixed; top:16px; left:var(--gap);
+  width:118px; height:118px; z-index:7; cursor:pointer;
+}
+.radar-ring {
+  position:relative; width:100%; height:100%; border-radius:50%;
+  padding:4px;
+  background:radial-gradient(circle,rgba(12,35,34,.92) 60%,rgba(6,20,20,.96) 100%);
+  border:1.5px solid var(--gold);
+  box-shadow:0 8px 26px rgba(2,12,13,.56),inset 0 0 0 2px rgba(10,30,29,.9),inset 0 0 0 3px rgba(217,185,120,.26);
+}
+#radar-canvas { width:100%; height:100%; border-radius:50%; display:block }
+.radar-north {
+  position:absolute; top:-8px; left:50%; transform:translateX(-50%);
+  padding:1px 6px; border-radius:99px;
+  font:700 9px/1.3 system-ui,sans-serif; letter-spacing:.06em;
+  color:#081c1b; background:linear-gradient(135deg,#f8e3a8,#cca152);
+  box-shadow:0 2px 6px rgba(0,0,0,.45); pointer-events:none;
+}
+#radar-zoom {
+  position:absolute; right:-4px; bottom:10px;
+  width:28px; height:28px; border-radius:50%;
+  background:var(--bg-panel); color:var(--gold-hi);
+  border:1px solid var(--gold-line); box-shadow:0 3px 10px rgba(0,0,0,.45);
+  font:600 10px/1 system-ui,sans-serif;
+}
+#radar-zoom:hover { background:var(--bg-hover); border-color:var(--gold-hi) }
+#radar-zone {
+  position:absolute; left:50%; bottom:-11px; transform:translateX(-50%);
+  padding:2px 10px; border-radius:99px;
+  background:rgba(8,26,25,.92); color:var(--gold-hi);
+  border:1px solid var(--gold-line);
+  font:600 11px/1.25 "Microsoft YaHei UI",sans-serif; letter-spacing:.06em;
+  white-space:nowrap; max-width:132px; overflow:hidden; text-overflow:ellipsis;
+  box-shadow:0 3px 10px rgba(0,0,0,.42); pointer-events:none;
+}
+
+/* Top-left Walking Action Pills beside Radar */
+.walking #walk-menu {
+  display:flex; position:fixed; top:18px; left:calc(var(--gap) + 130px);
+  width:38px; height:38px; z-index:8;
+  background:var(--bg-obsidian); color:var(--gold-hi);
+  border:1px solid var(--gold-line); border-radius:11px;
+  box-shadow:var(--shadow); backdrop-filter:blur(14px);
+}
+.walking.walk-tools #walk-menu { left:var(--gap) }
+.walk-tools header { left:calc(var(--gap) + 48px) }
+.walk-tools .brand { display:none }
+.walk-tools #btn-walk { display:none }
+
+.walking:not(.clean,.walk-tools) .life-top {
+  position:fixed; display:flex; gap:7px; top:18px; left:calc(var(--gap) + 176px); z-index:7;
+}
+.life-top button {
+  height:38px; gap:7px; padding:0 12px;
+  color:var(--ink); background:var(--bg-obsidian);
+  border:1px solid var(--gold-line); border-radius:11px;
+  box-shadow:var(--shadow); backdrop-filter:blur(14px);
+  font-size:13px; font-weight:500;
+}
+.life-top button:hover { background:var(--bg-hover); border-color:var(--gold-hi); color:var(--gold-hi) }
+#book svg { color:var(--gold-hi); flex-shrink:0 }
+#collected,#crowd { font-size:11px; font-variant-numeric:tabular-nums; color:var(--jade); padding:1px 6px; border-radius:99px; background:rgba(110,231,200,.12) }
+#crowd:empty { display:none }
+
+/* Top-Right Exit / Map Switch & Compact Quest Tracker */
+.walking #btn-walk {
+  top:18px; right:var(--gap); bottom:auto; height:38px; padding:0 14px;
+  background:var(--bg-obsidian); color:var(--gold-hi);
+  border:1px solid var(--gold-line); border-radius:11px;
+  box-shadow:var(--shadow); backdrop-filter:blur(14px);
+  font-size:13px; font-weight:500;
+}
+.walking #btn-walk:hover { background:var(--bg-hover); border-color:var(--gold-hi) }
+.walking #btn-walk svg { width:15px; height:15px; color:var(--gold) }
+
+.walking:not(.clean,.walk-tools) #hud-quest {
+  display:flex; flex-direction:column; gap:5px;
+  position:fixed; top:66px; right:var(--gap); width:218px;
+  padding:10px 12px 10px 14px; text-align:left; align-items:stretch;
+  background:linear-gradient(135deg,rgba(9,28,27,.84) 0%,rgba(7,21,21,.76) 100%);
+  border:1px solid rgba(217,185,120,.30); border-left:2.5px solid var(--gold);
+  border-radius:11px; box-shadow:var(--shadow); backdrop-filter:blur(14px);
+  z-index:6;
+}
+#hud-quest:hover { border-color:var(--gold-hi); background:rgba(16,46,43,.88) }
+#hud-quest.has-task { border-left-color:var(--jade); box-shadow:0 8px 24px rgba(2,14,15,.5),0 0 14px rgba(110,231,200,.16) }
+.quest-row { display:flex; align-items:center; justify-content:space-between; gap:8px }
+.quest-kicker { font:600 10px/1 system-ui,sans-serif; letter-spacing:.12em; color:var(--gold); text-transform:uppercase }
+#quest-count { font:700 11px/1 system-ui,sans-serif; font-variant-numeric:tabular-nums; color:var(--jade) }
+.quest-bar { width:100%; height:3px; background:rgba(255,255,255,.1); border-radius:99px; overflow:hidden }
+#quest-fill { height:100%; width:0%; background:linear-gradient(90deg,var(--jade),var(--gold-hi)); border-radius:99px; transition:width .35s ease }
+#quest-title { font:600 13px/1.3 "Microsoft YaHei UI",sans-serif; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+#quest-sub { font:400 11px/1.35 "Microsoft YaHei UI",sans-serif; color:var(--muted); font-variant-numeric:tabular-nums; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+
+/* Walking Status Toast positioned cleanly under compass */
+.walking #hud-bottom { bottom:auto; top:74px; max-width:min(420px,82vw); padding:7px 15px; font-size:12.5px }
+
+/* 4. Bottom Game Action Hotbar + Sprint / Speed Gauge + Interaction Prompt */
+.walking:not(.clean,.walk-tools) #interact:not([hidden]) {
+  position:fixed; display:flex; left:50%; transform:translateX(-50%);
+  bottom:calc(var(--dock) + 98px); z-index:7;
+  height:42px; padding:0 18px 0 11px; gap:9px;
+  color:#fff8e8;
+  background:linear-gradient(135deg,rgba(12,38,36,.92),rgba(8,26,25,.92));
+  border:1px solid var(--gold); border-radius:99px;
+  box-shadow:0 8px 26px rgba(3,14,15,.55),0 0 18px rgba(217,185,120,.24);
+  font-size:13.5px; font-weight:500;
+}
+#interact kbd {
+  display:inline-grid; place-items:center; min-width:24px; height:24px; margin:0;
+  font:700 13px/1 system-ui; background:linear-gradient(135deg,#fae4ac,#d6a856);
+  color:#091d1c; border-radius:7px; border:0;
+}
+
+.walking:not(.clean,.walk-tools) #hud-sprint {
+  display:flex; align-items:center; gap:10px;
+  position:fixed; left:50%; bottom:calc(var(--dock) + 56px);
+  transform:translate(-50%,6px); width:236px; height:26px; padding:0 12px;
+  background:rgba(8,25,24,.78); border:1px solid rgba(217,185,120,.28);
+  border-radius:99px; backdrop-filter:blur(12px); pointer-events:none; z-index:6;
+  opacity:0; transition:opacity .22s ease,transform .22s ease;
+}
+.walking:not(.clean,.walk-tools) #hud-sprint.active { opacity:1; transform:translate(-50%,0) }
+#sprint-label { font:600 10.5px/1 "Microsoft YaHei UI",sans-serif; color:var(--gold-hi); letter-spacing:.06em; min-width:34px }
+.sprint-bar { flex:1; height:5px; background:rgba(255,255,255,.12); border-radius:99px; overflow:hidden }
+#sprint-fill { width:100%; height:100%; transform-origin:left center; transform:scaleX(0); background:linear-gradient(90deg,var(--jade),var(--gold-hi)); border-radius:99px }
+#hud-sprint.boost #sprint-fill { background:linear-gradient(90deg,#6ee7c8 0%,#f6d378 65%,#ff9f5a 100%) }
+.sprint-num { font:700 12px/1 system-ui; font-variant-numeric:tabular-nums; color:var(--ink); min-width:44px; text-align:right }
+.sprint-num small { font-weight:500; font-size:9.5px; color:var(--muted); margin-left:2px }
+
+.walking #walk-options {
+  display:flex; position:fixed; left:50%; transform:translateX(-50%);
+  bottom:var(--dock); gap:3px; padding:4px;
+  background:var(--bg-obsidian); border:1px solid var(--gold-line);
+  border-radius:14px; box-shadow:var(--shadow); backdrop-filter:blur(16px); z-index:7;
+}
+.walking #walk-options button {
+  height:36px; padding:0 11px; border-radius:10px; gap:6px;
+  font-size:12.5px; color:var(--ink);
+}
+.walking #walk-options button .lucide { width:15px; height:15px; color:var(--gold) }
+.walking #walk-options button:hover { background:var(--bg-hover); color:var(--gold-hi) }
+.walking #walk-options button.active,.riding #ride-mode {
+  color:#081c1b; background:linear-gradient(135deg,#f3d99d,#cfa65b);
+}
+.walking #walk-options button.active .lucide,.riding #ride-mode .lucide { color:#081c1b }
+.walking #walk-options button.active kbd,.riding #ride-mode kbd {
+  background:rgba(8,28,27,.18); color:#081c1b; border-color:rgba(8,28,27,.28);
+}
+
+kbd {
+  font:600 10.5px/17px system-ui,sans-serif; min-width:19px; padding:0 4px;
+  color:var(--gold-hi); border:1px solid rgba(217,185,120,.36);
+  background:rgba(217,185,120,.10); border-radius:5px; text-align:center;
+}
+
+.walking #guide {
+  display:flex; position:fixed; bottom:var(--dock); right:var(--gap);
+  height:42px; padding:0 15px; font-size:13px; color:var(--gold-hi);
+  background:var(--bg-obsidian); border:1px solid var(--gold-line);
+  border-radius:12px; box-shadow:var(--shadow); backdrop-filter:blur(14px); z-index:7;
+}
+.walking #guide.active { color:#081c1b; background:linear-gradient(135deg,#7ef0d1,#4bc4a4); border-color:#c6fff0 }
+
+.riding #ride-dash {
+  display:flex; position:fixed; align-items:center; gap:12px;
+  bottom:var(--dock); left:var(--gap); padding:8px 16px; height:44px;
+  background:var(--bg-obsidian); border:1px solid var(--gold-line);
+  border-radius:13px; box-shadow:var(--shadow); backdrop-filter:blur(14px);
+  font-variant-numeric:tabular-nums; z-index:7;
+}
+#ride-dash b { display:inline-block; min-width:28px; text-align:right; font:italic 700 22px/1 system-ui; color:var(--gold-hi) }
+#ride-dash small { margin-left:4px; color:var(--muted); font-size:11px }
+#course { border-left:1px solid rgba(217,185,120,.28); padding-left:12px; color:var(--jade); font-size:12.5px }
+
+/* Touch Directional Pad */
+.walking #walk-keys { position:fixed; bottom:var(--dock); left:12px; grid-template-columns:repeat(3,40px); gap:4px; touch-action:none; z-index:7 }
+#walk-keys button { background:var(--bg-obsidian); color:var(--gold-hi); border:1px solid var(--gold-line); border-radius:11px; height:40px; touch-action:none; backdrop-filter:blur(12px) }
 #walk-keys button:first-child { grid-column:2 }
 #walk-keys button:nth-child(2) { grid-column:1 }
-@media (pointer:coarse), (max-width:850px) {
- .walking #walk-keys {display:grid}
- .walking #hud-bottom {bottom:138px}
+
+/* =========================================================
+   EXPLORATION CODEX / JOURNAL MODAL (#diary)
+   Note: Never animate opacity/transform on <dialog> directly
+   to avoid Chromium WebGL + backdrop-filter flicker.
+   ========================================================= */
+#diary {
+  margin:auto; padding:0; width:min(468px,93vw); max-height:90dvh;
+  overflow:auto; overscroll-behavior:contain;
+  color:var(--ink);
+  background:linear-gradient(165deg,#0d2a29 0%,#081c1c 100%);
+  border:1px solid rgba(217,185,120,.46);
+  border-radius:20px;
+  box-shadow:0 28px 80px rgba(0,8,10,.72),inset 0 1px 0 rgba(246,226,179,.22);
+  text-align:left;
+}
+#diary::backdrop { background:rgba(3,12,13,.66); backdrop-filter:blur(6px) }
+#diary article { position:relative; padding:24px }
+#diary #close-life {
+  position:absolute; right:16px; top:16px; width:34px; min-height:34px;
+  font:22px/1 Arial; border-radius:50%;
+  background:rgba(217,185,120,.12); color:var(--gold-hi);
+  border:1px solid rgba(217,185,120,.3);
+}
+#diary #close-life:hover { background:rgba(217,185,120,.28) }
+#diary small { font:600 10.5px/1.2 system-ui; letter-spacing:.16em; color:var(--gold) }
+#diary h2 { margin:5px 0 6px; font:700 22px/1.3 STKaiti,"Songti SC","Microsoft YaHei",serif; letter-spacing:.06em; color:var(--gold-hi) }
+#diary em { font:500 12.5px system-ui; color:var(--jade); margin-left:10px; font-style:normal }
+#diary p { font-size:15px; line-height:1.75; margin:14px 0 18px; color:#e5ece8 }
+#diary p.dialogue { padding:14px 16px; border-radius:12px; background:rgba(255,255,255,.04); border-left:2.5px solid var(--gold) }
+
+.codex-head { display:flex; align-items:center; gap:15px; margin-bottom:18px; padding-right:34px }
+.codex-ring { position:relative; width:58px; height:58px; flex-shrink:0 }
+.codex-ring svg { width:100%; height:100%; transform:rotate(-90deg) }
+.codex-ring circle { fill:none; stroke-width:3.6; stroke-linecap:round }
+.codex-ring .ring-bg { stroke:rgba(217,185,120,.18) }
+.codex-ring .ring-fg { stroke:var(--gold-hi) }
+.codex-ring span {
+  position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+  font:700 16px/1 system-ui; font-variant-numeric:tabular-nums; color:var(--gold-hi);
+}
+.codex-ring small { font-size:10px; color:var(--muted); letter-spacing:0; margin-left:1px }
+.codex-title { min-width:0 }
+.codex-meta { display:flex; align-items:center; gap:6px; margin-top:2px }
+.rank-pill {
+  display:inline-block; padding:2px 9px; border-radius:99px;
+  font:600 11px/1.4 "Microsoft YaHei UI",sans-serif;
+  color:#081c1b; background:linear-gradient(135deg,#f3d99d,#cfa65b);
+}
+
+#diary button {
+  border:1px solid rgba(217,185,120,.24); color:var(--ink);
+  background:rgba(255,255,255,.05); border-radius:11px;
+  min-height:38px; font-size:13px; padding:5px 9px;
+}
+#diary button:hover { background:rgba(217,185,120,.18); border-color:var(--gold-hi); color:var(--gold-hi) }
+#diary .go,#diary button.chosen {
+  background:linear-gradient(135deg,#f3d99d,#cfa65b);
+  border-color:#fff1cc; color:#081c1b; font-weight:600;
+}
+#diary .go:hover,#diary button.chosen:hover { background:linear-gradient(135deg,#fae6b5,#deb76a); color:#071817 }
+#diary .go { height:44px; width:100% }
+
+.cards,.memories { display:grid; grid-template-columns:repeat(3,1fr); gap:8px }
+#diary .cards button {
+  flex-direction:column; align-items:stretch; justify-content:space-between;
+  gap:4px; min-height:78px; padding:9px 10px; text-align:left;
+  background:rgba(16,45,43,.58); border:1px solid rgba(217,185,120,.22);
+}
+.cards .card-top { display:flex; align-items:center; justify-content:space-between; width:100% }
+.cards b { color:var(--gold); font:italic 600 13px Georgia,serif }
+.cards i { font:500 10.5px/1 system-ui; font-variant-numeric:tabular-nums; color:var(--muted) }
+.cards i.next-tag { padding:1px 5px; border-radius:4px; background:rgba(246,226,179,.18); color:var(--gold-hi); font-weight:600 }
+.cards strong { font:600 13px/1.25 "Microsoft YaHei UI",sans-serif; color:var(--ink) }
+.cards .card-stamp { font-size:11px; color:var(--muted) }
+#diary .cards button.stamped {
+  background:linear-gradient(145deg,rgba(24,78,69,.78),rgba(13,44,41,.82));
+  border-color:rgba(110,231,200,.48);
+}
+#diary .cards button.stamped b,#diary .cards button.stamped .card-stamp { color:var(--jade) }
+#diary .cards button.tracking { border-color:var(--gold-hi); box-shadow:0 0 12px rgba(246,226,179,.22) }
+
+.lightstrip,.shortcuts { margin-top:14px; display:grid; grid-template-columns:repeat(4,1fr); gap:6px }
+.lightstrip { grid-template-columns:repeat(3,minmax(0,1fr)) 1.15fr 1.3fr }
+#diary .lightstrip button { padding:5px 2px; white-space:nowrap; font-size:12.5px }
+.shortcuts { margin-top:7px }
+.codex-travel { display:flex; gap:7px; align-items:center; margin-top:10px }
+#diary .hall-btn {
+  background:rgba(110,231,200,.14); border-color:rgba(110,231,200,.38);
+  color:var(--jade); padding:0 12px; height:38px; white-space:nowrap; font-weight:500;
+}
+.codex-select { width:100%; height:38px; font-size:13px }
+.mates { display:flex; flex-wrap:wrap; align-items:center; gap:6px; margin-top:12px; font-size:12.5px; color:var(--jade) }
+#diary p.pair { margin:10px 0 0; color:var(--jade); font-size:12.5px }
+#diary .tip { color:var(--muted); line-height:1.75; font-size:12px; margin:14px 0 0 }
+
+.memories { grid-template-columns:repeat(2,1fr); gap:10px }
+.memories figure { margin:0; border-radius:12px; background:rgba(255,255,255,.05); border:1px solid rgba(217,185,120,.24); overflow:hidden }
+.memories img { display:block; width:100% }
+.memories .stamp-only { display:grid; place-items:center; height:84px; background:radial-gradient(circle,rgba(217,185,120,.18),transparent); color:var(--gold-hi); font:700 20px STKaiti,serif; letter-spacing:.2em }
+.memories figcaption { padding:8px 10px; font-size:12.5px; color:var(--gold-hi) }
+
+/* =========================================================
+   RESPONSIVE BREAKPOINTS (Zero-Overlap Desktop & Mobile)
+   ========================================================= */
+@media (pointer:coarse),(max-width:850px) {
+  .walking #walk-keys { display:grid }
 }
 @media (max-width:1120px) {
- :root { --gap:14px }
- nav button { flex-direction:column; padding:4px 12px; gap:4px; font-size:12px; height:56px }
- #plan { width:116px; height:102px }
- #btn-walk { padding:0 14px }
+  :root { --gap:14px }
+  nav button { flex-direction:column; padding:4px 10px; gap:3px; font-size:12px; height:50px }
+  .brand span { display:none }
+  .brand { padding:4px; border-radius:12px }
+  #plan { width:116px; height:102px }
+  #btn-walk { padding:0 14px }
+  .walking:not(.clean,.walk-tools) #hud-compass { width:min(300px,34vw) }
 }
 @media (max-width:850px) {
- #fullscreen { display:none }
- .brand span { display:none }
- .brand { padding:0; border:0; border-radius:13px }
- .brand svg {width:46px; height:46px}
- .finder { width:min(42vw,300px) }
- aside {padding-top:0}
- .input-wrap { height:46px }
- #plan { width:104px; height:91px }
- #minimap,#btn-walk { bottom:96px }
- nav { max-width:calc(100% - 24px); overflow-x:auto; scrollbar-width:none }
- #hud-bottom { bottom:158px }
- .walking #btn-walk { bottom:18px }
+  #fullscreen { display:none }
+  .finder { width:min(46vw,280px) }
+  body:not(.walking) :is(#minimap,#btn-walk) { bottom:88px }
+  nav { max-width:calc(100% - 20px); overflow-x:auto; scrollbar-width:none }
+  #hud-bottom { bottom:152px }
+
+  /* Compact Mobile Walking Game HUD */
+  .walking:not(.clean,.walk-tools) #hud-radar { width:76px; height:76px; top:12px; left:12px }
+  #radar-zoom { width:24px; height:24px; right:-4px; bottom:4px; font-size:9px }
+  #radar-zone { font-size:10px; padding:1px 7px; bottom:-10px; max-width:92px }
+  .walking:not(.clean,.walk-tools) #hud-compass { top:12px; width:min(162px,42vw) }
+  .compass-track { height:28px }
+  #compass-tape .c-cardinal { font-size:11.5px }
+  #compass-tape .c-inter { font-size:9px }
+  #compass-target { font-size:10px; padding:1px 8px }
+  .walking #btn-walk { top:12px; right:12px; height:34px; padding:0 10px; font-size:12px }
+  .walking #btn-walk svg { display:none }
+  .walking:not(.clean,.walk-tools) #hud-quest { top:68px; right:12px; width:148px; padding:7px 9px 7px 10px; gap:3px }
+  .walking:not(.clean,.walk-tools) #hud-quest .quest-kicker { display:none }
+  #quest-title { font-size:11.5px }
+  #quest-sub { font-size:10px }
+  .walking #walk-menu { top:104px; left:12px; width:36px; height:36px }
+  .walking:not(.clean,.walk-tools) .life-top { top:104px; left:54px; gap:5px }
+  .life-top button { height:36px; padding:0 9px; gap:5px; font-size:12px }
+  .life-top #social { display:none }
+  .walking:not(.clean) #hud-zone { top:156px }
+  #zone-zh { font-size:18px }
+  .walking #hud-bottom { top:64px; max-width:52vw; font-size:11.5px; padding:5px 10px }
+
+  .walking #walk-options {
+    left:auto; right:12px; transform:none; bottom:var(--dock);
+    gap:2px; padding:3px; max-width:calc(100vw - 148px); overflow-x:auto; scrollbar-width:none;
+  }
+  .walking #walk-options button { flex-direction:column; font-size:10px; padding:0 4px; min-width:42px; height:48px; gap:3px }
+  .walking kbd { display:none }
+  .walking #guide { bottom:calc(var(--dock) + 60px); right:12px; height:34px; padding:0 11px; font-size:11.5px }
+  .walking:not(.clean,.walk-tools) #hud-sprint { bottom:calc(var(--dock) + 104px); width:196px }
+  .walking:not(.clean,.walk-tools) #interact:not([hidden]) { bottom:calc(var(--dock) + 140px); height:38px; font-size:12.5px }
+  .riding #ride-dash { bottom:auto; top:108px; left:12px; height:36px; padding:5px 10px; font-size:11.5px }
+  .walk-tools :is(#ride-dash,#hud-bottom) { display:none }
 }
 @media (max-width:620px) {
- :root { --gap:12px }
- header {gap:7px; right:var(--gap)}
- .finder { flex:1; width:auto; min-width:0 }
- .input-wrap { gap:7px; padding:0 7px 0 11px; font-size:13px }
- aside {top:68px; gap:6px}
- aside .square,#tools .square {width:39px;height:39px;border-radius:12px}
- #time-bar { padding:3px }
- #time-bar button {height:31px;width:35px}
- #settings {top:47px; width:min(300px,92vw);max-height:calc(100dvh - 210px)}
- .finder .panel {width:calc(100vw - 24px);right:0}
- #tools {gap:7px;top:48%}
- #north {width:45px;height:45px}
- #north svg {width:22px;height:22px}
- #zoom button {width:37px;height:38px}
- #btn-walk {height:42px;font-size:13px;border-radius:13px}
- nav { width:calc(100% - 20px); border-radius:17px; padding:4px; gap:0; bottom:max(12px,env(safe-area-inset-bottom)) }
- nav button { flex:1; padding:3px 5px; min-width:54px; font-size:11px }
- .pin { font-size:11px; height:27px; padding:0 7px }
- #minimap:not(.folded) {bottom:94px}
+  :root { --gap:12px }
+  body:not(.walking) header { right:calc(var(--gap) + 52px); gap:7px }
+  .finder { flex:1; width:auto; min-width:0 }
+  .input-wrap { height:42px; gap:7px; padding:0 7px 0 11px; font-size:13px }
+  body:not(.walking) .finder .panel { width:calc(100vw - 24px); right:-52px }
+  .walking .finder .panel { width:calc(100vw - 24px) }
+  .map-tools #tools { top:calc(var(--gap) + 102px) }
+  nav { width:calc(100% - 20px); border-radius:15px; padding:4px; bottom:max(10px,env(safe-area-inset-bottom)) }
+  nav button { padding:3px 5px; flex:1 0 auto; font-size:11px; height:46px; min-width:0 }
+  nav.expanded { grid-template-columns:repeat(2,minmax(0,1fr)); max-height:calc(100dvh - 140px) }
+  nav.expanded button { font-size:12px; padding:0 8px; height:39px }
+  #btn-walk { height:42px; font-size:13px }
+  .pin { font-size:11px; height:26px; padding:0 7px }
+  #diary article { padding:18px }
+  #diary .lightstrip button { font-size:11px }
 }
 @media (max-height:530px) {
- #minimap:not(.folded),#tools { display:none }
- #minimap.folded,#btn-walk { bottom:12px }
- nav button { height:44px }
+  #minimap:not(.folded),#tools,.walking #hud-bottom,.walking #hud-quest { display:none }
+  nav.expanded { max-height:calc(100dvh - 80px) }
 }
-/* A short dock, with the rest of the destinations in one searchable view. */
-nav {max-width:calc(100vw - 324px); padding:5px; z-index:4}
-nav button {flex:none;padding:0 14px;font-size:13px;height:42px;border-radius:11px}
-nav:not(.expanded) [data-jump] {display:none}
-nav:not(.expanded) {width:auto}
-nav:not(.expanded) button {min-width:80px}
-nav:not(.expanded) #challenge {order:2}
-#challenge {color:#087063;background:#dfefe9}
-#places {color:#38605b}
-nav.expanded {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:655px;max-width:calc(100% - 26px);padding:10px;max-height:calc(100dvh - 128px);overflow:auto;scrollbar-width:thin}
-nav.expanded button {font-size:13px;justify-content:flex-start;flex-direction:row;gap:8px;padding:0 11px;height:43px}
-nav.expanded .lucide {width:17px}
-#places[aria-expanded=true] {background:#e5eeeb}
-.brand {padding:5px 12px 5px 6px;letter-spacing:1px;font-size:18px}
-.brand svg {width:37px;height:37px}
-.brand small {font-size:7px;margin-top:3px}
-#btn-walk {height:50px; border-radius:15px}
-#time-bar,.input-wrap, .glass.square {border-radius:13px}
-#time-bar button {width:34px}
-aside {padding:4px;gap:1px;border-radius:15px;background:var(--paper);box-shadow:var(--shadow)}
-aside .glass:is(.square,#time-bar) {box-shadow:none;border:none;background:transparent;backdrop-filter:none}
-aside .square {width:40px;height:40px}
-aside .square:hover {background:#e1f1eb}
-aside #time-bar {padding:2px 6px 2px 2px;margin-right:4px;border-right:1px solid #dfebe9;border-radius:0}
-#tools {gap:1px;border-radius:16px;padding:4px;background:var(--paper);box-shadow:var(--shadow)}
-#tools .glass {box-shadow:none;border:none;backdrop-filter:none}
-#tools #north {width:41px;height:48px}
-#tools .square,#zoom button {width:41px;height:40px;border-radius:10px}
-#map-menu {position:fixed;top:var(--gap);right:var(--gap);width:46px;height:46px;z-index:6;border-radius:14px}
-#map-menu[aria-expanded=true] {background:var(--green);color:white}
-.walking #map-menu,body:not(.walking,.map-tools) :is(aside,#tools) {display:none}
-.map-tools aside {top:calc(var(--gap) + 54px)}
-.map-tools #tools {display:flex;flex-direction:row;top:calc(var(--gap) + 110px);bottom:auto;transform:none;z-index:5}
-.map-tools #zoom {display:flex}
-.map-tools #plus {border-bottom:0;border-right:1px solid #d7e3df}
-.map-tools #tools #north {height:40px}
-.map-tools aside:has(#settings:not([hidden])) ~ #tools {display:none}
-.map-tools #settings {max-height:calc(100dvh - var(--gap) - 134px)}
-#walk-menu,#walk-options,#ride-dash,body:not(.walking) #guide {display:none}
-.walking.third #crosshair {display:none}
-.walking main canvas {cursor:grab}
-.walking main canvas:active {cursor:grabbing}
-.walking:not(.walk-tools) :is(header,aside) {display:none}
-.walking {--hud:rgba(13,30,34,.82);--dock:max(20px,env(safe-area-inset-bottom))}
-.walking :is(#btn-walk,#walk-menu,#walk-options,#ride-dash,#guide,#hud-bottom) {
-  background:var(--hud);color:#f9fffc;box-shadow:0 3px 18px #06181f1f;backdrop-filter:blur(14px);
-  border:1px solid #ffffff29;border-radius:14px;position:fixed;font-size:13px;
+@media (prefers-reduced-motion:reduce) {
+  button,#hud-zone,#hud-sprint,#quest-fill { transition:none }
 }
-.walking #btn-walk {top:var(--gap);right:var(--gap);bottom:auto;height:41px;gap:5px;padding:0 14px;font-weight:500}
-.walking #btn-walk svg {display:none}
-.walking #walk-menu {display:flex;left:var(--gap);top:var(--gap);width:42px;height:41px;z-index:8}
-.walk-tools #btn-walk {display:none}
-.walk-tools header {left:calc(var(--gap) + 53px)}
-.walk-tools .brand {display:none}
-.walking #walk-options {display:flex;right:var(--gap);bottom:var(--dock);gap:1px;padding:4px}
-.walking #walk-options button {height:36px;padding:0 10px;border-radius:10px;gap:6px;font-size:13px}
-.walking #walk-options button.active,.riding #ride-mode {color:#a9f6da;background:#649f932f}
-.walking #walk-options button:hover,.walking :is(#btn-walk,#walk-menu,#guide):hover {background:#183e3c;color:#fff}
-.walking .lucide {width:17px;height:17px}
-kbd {font:500 11px/18px Arial;min-width:19px;padding:0 4px;color:#e8f6f1;border:1px solid #fff3;background:#ffffff12;border-radius:5px}
-.walking #guide {bottom:calc(var(--dock) + 57px);right:var(--gap);height:39px;padding:0 15px}
-.walking #hud-bottom {bottom:auto;top:var(--gap);white-space:normal;max-width:calc(100vw - 370px);padding:9px 15px}
-.riding #ride-dash {display:flex;align-items:center;gap:14px;bottom:var(--dock);left:var(--gap);padding:9px 16px;height:46px;font-variant-numeric:tabular-nums}
-#ride-dash b {display:inline-block;min-width:28px;text-align:right;font:italic 700 24px/1 Arial}
-#ride-dash small {margin-left:5px;color:#bcd3cc}
-#course {border-left:1px solid #fff3;padding-left:13px;color:#b4f6df}
-@media(max-width:1100px){
-  nav button {flex-direction:column;gap:3px;height:50px;font-size:12px;padding:4px 11px}
-  .brand span {display:none}
-  .brand {padding:0;border:0}
-}
-@media(max-width:900px){
-  nav {max-width:calc(100% - 20px);scrollbar-width:none}
-  body:not(.walking) :is(#minimap,#btn-walk) {bottom:90px}
-  .walking #hud-bottom {top:calc(var(--gap) + 52px);max-width:90vw}
-}
-@media(max-width:620px){
-  body:not(.walking) header {right:calc(var(--gap) + 54px)}
-  body:not(.walking) .finder .panel {right:-54px}
-  .map-tools #tools {top:calc(var(--gap) + 104px)}
-  nav button {padding:3px 4px;flex:1 0 auto;font-size:11px;height:47px;min-width:0}
-  nav.expanded {grid-template-columns:repeat(2,minmax(0,1fr));max-height:calc(100dvh - 140px)}
-  nav.expanded button {font-size:12px;padding:0 7px;height:40px}
-  .walking .finder .panel {width:calc(100vw - 24px)}
-  aside {padding:3px}
-  aside .square {width:34px;height:34px}
-  #tools #north {height:36px;flex-direction:row;gap:0}
-  #tools {top:auto;bottom:154px;transform:none;flex-direction:row}
-  #zoom {display:flex}
-  #plus {border-bottom:0;border-right:1px solid #d7e3df}
-  #btn-walk {height:42px;font-size:13px}
-  #time-bar button {width:31px}
-}
-@media(pointer:coarse),(max-width:850px){
-  .walking #walk-options {right:12px}
-  .walking #walk-options button {flex-direction:column;font-size:11px;padding:0 4px;min-width:48px;height:51px;gap:4px}
-  .walking kbd {display:none}
-  .walking #guide {bottom:calc(var(--dock) + 70px);font-size:12px}
-  .walking #walk-keys {left:12px;grid-template-columns:repeat(3,41px);bottom:var(--dock)}
-  #walk-keys button {background:var(--hud);color:white;height:41px}
-  .riding #ride-dash {bottom:auto;top:calc(var(--gap) + 52px);left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;height:39px;font-size:12px;padding:6px 12px}
-  .riding #hud-bottom {top:calc(var(--gap) + 100px)}
-  .walk-tools :is(#ride-dash,#hud-bottom) {display:none}
-}
-@media(max-width:355px){
-  .walking #walk-options button {min-width:39px;font-size:10px}
-  .walking #walk-keys {grid-template-columns:repeat(3,36px)}
-  nav:not(.expanded) [data-jump=residence] {display:none}
-}
-@media(max-height:530px){
-  .walking #hud-bottom {display:none}
-  nav.expanded {max-height:calc(100dvh - 80px)}
-}
-@media (prefers-reduced-motion:reduce) {button {transition:none}}
-
-.life-top,#interact {display:none}
-.walking:not(.clean,.walk-tools) .life-top {position:fixed;display:flex;gap:7px;top:var(--gap);left:calc(var(--gap) + 50px);z-index:6}
-.life-top button,#interact {height:41px;gap:8px;padding:0 14px;color:#faf8ef;background:rgba(11,36,35,.83);border-radius:13px;box-shadow:0 4px 18px #091b2225;backdrop-filter:blur(16px);font-size:14px;font-weight:500}
-#book svg,#collected,#crowd {color:#a9ead7}
-#collected,#crowd {font-size:12px;font-variant-numeric:tabular-nums}
-#crowd:empty{display:none}
-.walking:not(.clean,.walk-tools) #interact:not([hidden]) {position:fixed;display:flex;left:50%;transform:translateX(-50%);bottom:5.8vh;z-index:7;height:45px;padding:0 19px 0 12px;background:#102b2cee;border-radius:26px;box-shadow:0 4px 24px #071d2652,inset 0 0 0 1px #ffffff30}
-#interact kbd {display:inline-grid;place-items:center;min-width:26px;height:25px;margin:0;font:600 14px system-ui;background:#fde9bb;color:#223a33;border-radius:9px}
-#diary {margin:auto;padding:0;width:min(440px,93vw);max-height:91dvh;overflow:auto;overscroll-behavior:contain;color:#213e3b;background:#f8f8f1;border:none;border-radius:24px;box-shadow:0 30px 90px #051e2938;text-align:left}
-#diary::backdrop {background:#0b223b44;backdrop-filter:blur(5px)}
-#diary article {position:relative;padding:27px}
-#diary h2{margin:6px 0 20px;font:700 24px/1.4 "Microsoft YaHei",sans-serif;letter-spacing:.04em}
-#diary em {font:500 14px system-ui;color:#39826c;margin-left:14px}
-#diary small {font:600 11px system-ui;letter-spacing:.15em;color:#64897d}
-#diary p{font-size:16px;line-height:1.8;margin:15px 0 20px}
-#diary button {border:0;color:#21443f;background:#e7efe9;border-radius:12px;min-height:39px;font-size:14px;padding:5px 9px}
-#diary #close-life{position:absolute;right:16px;top:16px;width:34px;min-height:34px;font:24px/1 Arial;border-radius:50%}
-#diary .go,#diary button.chosen,#diary button:hover {background:#14695d;color:#fff}
-#diary .go {height:45px;width:100%}
-.cards,.memories{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
-#diary .cards button {flex-direction:column;gap:5px;color:#264641;background:white;min-height:73px;box-shadow:0 2px 4px #233c3410;border:1px solid #e4ebe6}
-.cards b {color:#849c90;font:italic 600 14px Georgia}
-#diary .cards button.stamped,#diary .cards button:hover {background:#d2ebdf;border-color:#c9e3d6}
-.cards .stamped b{color:#067159}
-.lightstrip,.shortcuts {margin-top:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
-.shortcuts{margin-top:6px}
-#diary .tip {color:#57706d;line-height:1.85;font-size:13px;margin:18px 0 0}
-.memories{grid-template-columns:repeat(2,1fr)}
-.memories figure{margin:0;border-radius:12px;background:#fff;overflow:hidden}
-.memories img{display:block;width:100%}
-.memories figcaption{padding:10px;font-size:13px}
-.mates{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:12px}
-.walking #hud-bottom {top:calc(var(--gap) + 51px);max-width:85vw}
-@media(max-width:690px){
- .life-top button {padding:0 9px;gap:4px;font-size:12px}
- .life-top #crowd:not(:empty){display:block;position:absolute;top:45px;left:0;padding:5px 10px;border-radius:8px;background:#122e30ce}
- .walking:not(.clean,.walk-tools) #interact:not([hidden]) {bottom:calc(var(--dock) + 126px);font-size:13px;height:39px}
- #diary article{padding:19px}
- #diary button{padding:4px;font-size:12px}
- .walking #btn-walk {padding:0 9px;font-size:12px}
- .walking #hud-bottom:not(:empty){display:flex;top:calc(var(--gap) + 82px)}
-}
-@media(max-width:370px){#book svg,.walking #btn-walk svg{display:none}.life-top button{padding:0 7px}}
-@media(max-height:500px) and (min-width:550px){.walking:not(.clean,.walk-tools) #interact:not([hidden]){bottom:18px}}
-#diary p.pair {margin:10px 0 0;color:#167666;font-size:13px}
-@media(max-height:700px){#diary p.tip{margin-top:9px;font-size:12px}}
-
-.lightstrip{grid-template-columns:repeat(3,minmax(0,1fr)) 1.18fr 1.34fr}
-#diary .lightstrip button{padding:5px 1px;white-space:nowrap}
-@media(max-width:380px){#diary .lightstrip button{font-size:11px}}
-</style>
-  
-<link rel="icon" href="data:,"></head>
+  </style>
+</head>
 <body>
   <main id="canvas-wrap" aria-label="闽江大学校本部三维场景"></main>
   <div id="labels"></div>
-  <div id="loading"><div class="spinner"></div><div id="loading-text">闽大同游　·　正在铺开校园…</div></div>
+  <div id="loading"><div class="spinner"></div><div id="loading-text">闽江大学　·　正在铺开校园…</div></div>
   <script>
     window.addEventListener('error', function (event) {
       if(document.getElementById('loading').hidden)return;
@@ -328,12 +682,19 @@ kbd {font:500 11px/18px Arial;min-width:19px;padding:0 4px;color:#e8f6f1;border:
         : '加载失败，请使用离线版「MJU-Life.html」或启动本地预览服务。';
     });
   </script>
+
+  <!-- Aerial Map Header & Search -->
   <header>
     <button class="glass brand" data-jump="overview" title="回到校园全景">
       <svg viewBox="0 0 46 46" width="42" height="42" aria-hidden="true">
-        <rect width="46" height="46" rx="13" fill="#116b60"/>
-        <path d="M6 16L23 7l17 9v3L23 11 6 19zm4 4 13-6 13 6v10l-3-1v-7l-3-1.5v8l-3-.7v-3.5a4 4 0 0 0-8 0v3.5l-3 .7v-8L13 22v7l-3 1z" fill="#fff"/>
-        <path d="M7 34q8-4 16-1t16-1M11 37q6-2 12 0t12 0" fill="none" stroke="#a4e8ca" stroke-width="2.1" stroke-linecap="round"/>
+        <defs>
+          <linearGradient id="crestBg" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#19695e"/><stop offset="100%" stop-color="#0a2e2b"/>
+          </linearGradient>
+        </defs>
+        <rect width="46" height="46" rx="12" fill="url(#crestBg)" stroke="#d9b978" stroke-width="1.4"/>
+        <path d="M6 16L23 7l17 9v3L23 11 6 19zm4 4 13-6 13 6v10l-3-1v-7l-3-1.5v8l-3-.7v-3.5a4 4 0 0 0-8 0v3.5l-3 .7v-8L13 22v7l-3 1z" fill="#f6e2b3"/>
+        <path d="M7 34q8-4 16-1t16-1M11 37q6-2 12 0t12 0" fill="none" stroke="#6ee7c8" stroke-width="2" stroke-linecap="round"/>
       </svg>
       <span>闽大同游<small>MINJIANG UNIVERSITY</small></span>
     </button>
@@ -365,6 +726,7 @@ kbd {font:500 11px/18px Arial;min-width:19px;padding:0 4px;color:#e8f6f1;border:
       </section>
     </div>
   </header>
+
   <button id="map-menu" class="glass" aria-expanded="false" aria-label="地图与场景工具" title="地图与场景工具" aria-controls="scene-options tools" data-icon="menu"></button>
   <aside id="scene-options">
     <div class="glass segmented" id="time-bar" aria-label="天光">
@@ -373,7 +735,7 @@ kbd {font:500 11px/18px Arial;min-width:19px;padding:0 4px;color:#e8f6f1;border:
       <button data-time="night" title="夜晚" data-icon="moon"></button>
     </div>
     <button class="glass square" id="layers" title="地图图层与楼层" data-icon="layers"></button>
-    <button class="glass square" id="shot" title="保存无界面风景照" data-icon="camera"></button>
+    <button class="glass square" id="shot" title="保存无界面风景照 (K)" data-icon="camera"></button>
     <button class="glass square" id="fullscreen" title="切换全屏" data-icon="fullscreen"></button>
     <section class="glass panel" id="settings" hidden>
       <div class="between"><strong>地图图层</strong><button data-close title="关闭" data-icon="x"></button></div>
@@ -399,8 +761,9 @@ kbd {font:500 11px/18px Arial;min-width:19px;padding:0 4px;color:#e8f6f1;border:
       </details>
     </section>
   </aside>
+
   <div id="tools">
-    <button class="glass" id="north" title="正北朝上"><span>N</span><svg viewBox="0 0 30 30"><path d="M15 1 22 16 15 13 8 16Z" fill="#df5949"/><path d="M15 29 22 16 15 13 8 16Z" fill="#9aabad"/></svg></button>
+    <button class="glass" id="north" title="正北朝上"><span>N</span><svg viewBox="0 0 30 30"><path d="M15 1 22 16 15 13 8 16Z" fill="#e86a53"/><path d="M15 29 22 16 15 13 8 16Z" fill="#8ea8a1"/></svg></button>
     <div class="glass" id="zoom">
       <button id="plus" title="放大" data-icon="plus"></button>
       <button id="minus" title="缩小" data-icon="minus"></button>
@@ -408,10 +771,12 @@ kbd {font:500 11px/18px Arial;min-width:19px;padding:0 4px;color:#e8f6f1;border:
     <button id="fit" class="glass square" title="查看完整校区" data-icon="aerial"></button>
     <button id="home" class="glass square" title="复位视角" data-icon="home"></button>
   </div>
+
   <div id="minimap" class="glass">
     <canvas id="plan" width="348" height="304" title="点击小地图定位"></canvas>
     <button id="fold" title="展开或收起小地图" data-icon="map"></button>
   </div>
+
   <nav class="glass" aria-label="校园取景点">
     <button id="places" aria-expanded="false" data-icon="grid">地点</button>
     <button id="start-lap" data-icon="sport" title="在所选田径场跑一圈，默认致强">跑一圈</button>
@@ -458,20 +823,67 @@ kbd {font:500 11px/18px Arial;min-width:19px;padding:0 4px;color:#e8f6f1;border:
     <button data-jump="north"><i data-icon="water"></i>图书馆北桥</button>
     <button data-jump="west"><i data-icon="water"></i>西门小桥</button>
   </nav>
+
   <button id="btn-walk" class="solid"><i data-icon="walk"></i><span>第三人称漫游</span></button>
-  <div class="life-top">
-    <button id="book" title="校园手帐和相册 (J)"><svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M3 4Q7 2 12 5Q17 2 21 4V20Q16 18 12 21Q8 18 3 20Z M12 5V21"/></svg>手帐<span id="collected"></span></button>
-    <button id="social" title="打招呼 (G)">挥手<span id="crowd"></span></button>
+
+  <!-- Open-World Game HUD Layers (Direct children of body for clean photo mode) -->
+  <div id="hud-compass" aria-hidden="true">
+    <div class="compass-track">
+      <div class="compass-caret"></div>
+      <div id="compass-tape"></div>
+      <div id="compass-pins"></div>
+    </div>
+    <div id="compass-target"></div>
   </div>
+
+  <div id="hud-zone" aria-live="polite">
+    <div class="zone-rule"><span class="zone-diamond"></span></div>
+    <div id="zone-zh">南门 · 闽江大学</div>
+    <div id="zone-en">SOUTH GATE · MINJIANG UNIVERSITY</div>
+  </div>
+
+  <div id="hud-radar" title="点击切换雷达视野缩放">
+    <div class="radar-ring">
+      <span class="radar-north">N</span>
+      <canvas id="radar-canvas" width="224" height="224"></canvas>
+      <button id="radar-zoom" title="切回校园全景地图" aria-label="切回校园全景地图" data-icon="map"></button>
+      <span id="radar-zone">南门</span>
+    </div>
+  </div>
+
+  <button id="hud-quest" title="打开探索图鉴与快速传送 (J)">
+    <div class="quest-row">
+      <span class="quest-kicker">校园探索 · QUEST</span>
+      <span id="quest-count">0 / 9</span>
+    </div>
+    <div class="quest-bar"><div id="quest-fill"></div></div>
+    <div id="quest-title">探索下一站 · 南门</div>
+    <div id="quest-sub">靠近金色菱形伙伴触发故事</div>
+  </button>
+
+  <div id="hud-sprint" aria-hidden="true">
+    <span id="sprint-label">疾跑</span>
+    <div class="sprint-bar"><div id="sprint-fill"></div></div>
+    <span class="sprint-num"><b id="sprint-val">0</b><small>km/h</small></span>
+  </div>
+
+  <div class="life-top">
+    <button id="book" title="探索图鉴与相册 (J)"><svg viewBox="0 0 24 24" width="17" height="17" stroke="currentColor" fill="none" stroke-width="1.8"><path d="M3 4Q7 2 12 5Q17 2 21 4V20Q16 18 12 21Q8 18 3 20Z M12 5V21"/></svg>手帐<span id="collected"></span><kbd>J</kbd></button>
+    <button id="social" title="挥手打招呼 (G)" data-icon="hand">挥手<span id="crowd"></span><kbd>G</kbd></button>
+  </div>
+
   <button hidden id="interact"></button>
-  <dialog id="diary" aria-label="校园手帐"><article><button id="close-life" aria-label="关闭">×</button><div id="pages"></div></article></dialog>
-  <button id="walk-menu" aria-expanded="false" aria-label="搜索与场景工具" data-icon="menu"></button>
+  <dialog id="diary" aria-label="校园探索图鉴"><article><button id="close-life" aria-label="关闭">×</button><div id="pages"></div></article></dialog>
+
+  <button id="walk-menu" aria-expanded="false" aria-label="搜索与场景工具" title="搜索与场景工具" data-icon="menu"></button>
   <div id="ride-dash"><div><b id="speed">0</b><small>km/h</small></div><span id="course" hidden></span></div>
   <button id="guide" class="glass" data-icon="route" hidden><span>沿中轴去芙蓉广场</span></button>
   <div id="walk-options" class="glass">
     <button id="ride-mode" aria-pressed="false" title="电动车上下车 (F)" data-icon="bike"><span>骑车</span><kbd>F</kbd></button>
-    <button id="view-mode" title="切换视角 (V)" data-icon="camera"><span>第一人称</span><kbd>V</kbd></button>
-    <button id="run-mode" aria-pressed="false" title="切换跑步或骑行加速 (Shift)" data-icon="walk"><span>跑步</span><kbd>Shift</kbd></button>
+    <button id="view-mode" title="切换视角 (V)" data-icon="compass"><span>第一人称</span><kbd>V</kbd></button>
+    <button id="run-mode" aria-pressed="false" title="切换疾跑或骑行加速 (Shift)" data-icon="zap"><span>跑步</span><kbd>Shift</kbd></button>
+    <button id="walk-shot" title="定格当前风景 (K)" data-icon="camera"><span>拍照</span><kbd>K</kbd></button>
+    <button id="walk-skin" title="切换角色形象 (B)" data-icon="sparkles"><span>换装</span><kbd>B</kbd></button>
   </div>
   <div id="crosshair"></div>
   <div id="walk-keys"><button data-code="KeyW" data-icon="up"></button><button data-code="KeyA" data-icon="left"></button><button data-code="KeyS" data-icon="down"></button><button data-code="KeyD" data-icon="right"></button></div>
@@ -517,47 +929,41 @@ OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 Copyright @ 2004 by MAGENTA Ltd. All Rights Reserved.
 
-Permission is hereby granted, free of charge, to any person obtaining a copy of the fonts accompanying this license ("Fonts") and associated documentation files (the "Font Software"), to reproduce and distribute the Font Software, including without limitation the rights to use, copy, merge, publish, distribute, and/or sell copies of the Font Software, and to permit persons to whom the Font Software is furnished to do so, subject to the following conditions:
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of the Software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, and/or sell copies of the Software, and to permit
+persons to whom the Software is furnished to do so, subject to the following
+conditions:
 
-The above copyright and this permission notice shall be included in all copies of one or more of the Font Software typefaces.
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
 
-The Font Software may be modified, altered, or added to, and in particular the designs of glyphs or characters in the Fonts may be modified and additional glyphs or characters may be added to the Fonts, only if the fonts are renamed to names not containing the word "MgOpen", or if the modifications are accepted for inclusion in the Font Software itself by the each appointed Administrator.
+The Font Software may be modified, altered, or added to, and in particular
+the designs of glyphs or characters in the Fonts may be modified and
+additional glyphs or characters may be added to the Fonts, only if the
+fonts are renamed to names not containing the word "MgOpen", or if the
+modifications are accepted for inclusion in the Font Software itself by the
+each appointed Administrator.
 
-This License becomes null and void to the extent applicable to Fonts or Font Software that has been modified and is distributed under the "MgOpen" name.
+This License becomes null and void to the extent applicable to Fonts or Font
+Software that has been modified and is distributed under the "MgOpen" name.
 
-The Font Software may be sold as part of a larger software package but no copy of one or more of the Font Software typefaces may be sold by itself.
+The Font Software may be sold as part of a larger software package but no
+copy of one or more of the Font Software typefaces may be sold by itself.
 
-THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL MAGENTA OR PERSONS OR BODIES IN CHARGE OF ADMINISTRATION AND MAINTENANCE OF THE FONT SOFTWARE BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF
+COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL MAGENTA OR
+PERSONS OR BODIES IN CHARGE OF ADMINISTRATION AND MAINTENANCE OF THE FONT
+SOFTWARE BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY
+GENERAL, SPECIAL, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN ACTION
+OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF OR IN
+CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
  -->
 <meta id="embedded"><!-- MJU_EMBEDDED_ASSETS -->
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 <script>__MJU_GAME_BUNDLE__</script>
 </body>
 </html>

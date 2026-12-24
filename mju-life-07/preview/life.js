@@ -50,17 +50,46 @@ export function createLife({scene,walker,camera,meta,light,views,canvas,go,tell,
     task=null;near=null;action=null;close()
     go(id)
   }
+  function rankTitle(n){
+    if(n>=9)return '山水闽大 · 满册'
+    if(n>=6)return '青芝行者'
+    if(n>=3)return '博学探秘'
+    return '初入闽大'
+  }
   function journal(){
     const options=[['day','晴天'],['sunset','黄昏'],['night','夜晚']]
     const current=document.querySelector('[data-time].active')?.dataset.time
-    panel('<small>MINJIANG  /  01</small><h2>'+(count()===9?'山水闽大 · 足迹满册':'同游手帐')+'<em>'+count()+' / 9</em></h2>'+
-      '<section class="cards">'+places.map(p=>'<button data-trip="'+p.id+'" class="'+(album[p.id]?'stamped':'')+'"><b>'+(album[p.id]?'✓':('0'+(p.i+1)))+'</b>'+p.title+'</button>').join('')+'</section>'+
+    const n=count(), pct=Math.round((n/9)*100), dash=113.1, offset=(dash*(1-n/9)).toFixed(1)
+    const nextUncollected=places
+      .filter(p=>!album[p.id])
+      .sort((a,b)=>walker.active?a.at.distanceTo(walker.position)-b.at.distanceTo(walker.position):a.i-b.i)[0]
+    panel(
+      '<div class="codex-head">'+
+        '<div class="codex-ring" aria-hidden="true">'+
+          '<svg viewBox="0 0 44 44"><circle class="ring-bg" cx="22" cy="22" r="18"/><circle class="ring-fg" cx="22" cy="22" r="18" stroke-dasharray="'+dash+'" stroke-dashoffset="'+offset+'"/></svg>'+
+          '<span>'+n+'<small>/9</small></span>'+
+        '</div>'+
+        '<div class="codex-title">'+
+          '<small>MINJIANG CODEX · 探索图鉴</small>'+
+          '<h2>'+(n===9?'山水闽大 · 足迹满册':'闽大同游手帐')+'</h2>'+
+          '<div class="codex-meta"><span class="rank-pill">'+rankTitle(n)+'</span><em>探索度 '+pct+'%</em></div>'+
+        '</div>'+
+      '</div>'+
+      '<section class="cards">'+places.map(p=>{
+        const d=walker.active?Math.round(p.at.distanceTo(walker.position)):null
+        const isNext=!album[p.id]&&(task===p||(!task&&nextUncollected===p))
+        return '<button data-trip="'+p.id+'" class="'+(album[p.id]?'stamped':'')+(isNext?' tracking':'')+'">'+
+          '<span class="card-top"><b>'+(album[p.id]?'✓':('0'+(p.i+1)))+'</b>'+(isNext?'<i class="next-tag">推荐</i>':d!==null?'<i>'+d+'m</i>':'')+'</span>'+
+          '<strong>'+p.title+'</strong>'+
+          '<span class="card-stamp">'+(album[p.id]?p.stamp:p.who+(d!==null&&isNext?' · '+d+'m':''))+'</span>'+
+        '</button>'
+      }).join('')+'</section>'+
       '<div class="lightstrip">'+options.map(([id,name])=>'<button data-sky="'+id+'" class="'+(current===id?'chosen':'')+'">'+name+'</button>').join('')+'<button id="skin">'+(walker.skin==='mascot'?'换同学':'换小黄')+'</button><button id="quality">'+(high?'精细画质':'自动画质')+'</button></div>'+
-      '<div style="display:flex;gap:6px;align-items:center"><button id="hallVisit" style="color:#fff;background:#136257;border-radius:9px;font:inherit;white-space:nowrap;padding:9px 12px">进大厅</button>'+
-      '<select aria-label="实拍点、生活区和河岸" id="quarters" style="width:100%;font:inherit;background:#eef4ef;color:#184e45;border:0;border-radius:10px;padding:9px;margin:7px 0"><option value="">去实拍点、宿舍或食堂…</option>'+['trackGate','schoolHall1','schoolHall2','schoolHall3','furongWater','furongSign',...Object.keys(views).filter(k=>k.startsWith('pic')),'zhishan','boardwalk','riverEast','riverBank',...Object.keys(meta.quarters).sort((a,b)=>(meta.quarters[b].typ==="meal")-(meta.quarters[a].typ==="meal")||a.localeCompare(b))].map(k=>'<option value="'+k+'">'+(k==='04015'?'一区二 · 立德2号楼（一堂侧）':meta.quarters[k]?.name||views[k].name)+'</option>').join('')+'</select></div>'+
-      '<div class="shortcuts"><button data-trip="zhiyuan">致远跑道</button><button data-trip="aien">爱恩跑道</button><button id="race">骑行计时</button><button id="album">相册</button></div>'+
+      '<div class="codex-travel"><button id="hallVisit" class="hall-btn">进大厅</button>'+
+      '<select aria-label="实拍点、生活区和河岸" id="quarters" class="codex-select"><option value="">快速传送：实拍点、宿舍或食堂…</option>'+['trackGate','schoolHall1','schoolHall2','schoolHall3','furongWater','furongSign',...Object.keys(views).filter(k=>k.startsWith('pic')),'zhishan','boardwalk','riverEast','riverBank',...Object.keys(meta.quarters).sort((a,b)=>(meta.quarters[b].typ==="meal")-(meta.quarters[a].typ==="meal")||a.localeCompare(b))].map(k=>'<option value="'+k+'">'+(k==='04015'?'一区二 · 立德2号楼（一堂侧）':meta.quarters[k]?.name||views[k].name)+'</option>').join('')+'</select></div>'+
+      '<div class="shortcuts"><button data-trip="zhiyuan">致远跑道</button><button data-trip="aien">爱恩跑道</button><button id="race">骑行计时</button><button id="album">留影相册</button></div>'+
       (room?'<div class="mates">'+room.status()+' '+room.poses.map(p=>'<button data-peer="'+p.slot+'">会合 · '+room.names[p.slot]+'</button>').join('')+'</div><p class="pair">'+(partner?'✓ 双人印章 · 同游纪念':'相距六米内，同时挥手收集双人印章。')+'</p>':partner?'<p class="pair">✓ 双人印章 · 同游纪念</p>':'')+
-      (matchMedia('(pointer: coarse)').matches?'<p class="tip">点地点出发，拖动转向。靠近同学后点对话。</p>':'<p class="tip">选地点直接出发　·　拖动转向<br>WASD 移动　Shift 跑　F 骑车　V 视角<br>E 对话　G 挥手　B 换角色　K 拍照　J 手帐　H 隐藏</p>'))
+      (matchMedia('(pointer: coarse)').matches?'<p class="tip">点地点直接传送出发 · 拖动画面转向 · 靠近同学点对话</p>':'<p class="tip">点印章直接传送 · 拖拽转向 · 滚轮调焦<br>WASD 移动 · Shift 疾跑 · F 骑车 · V 视角 · E 对话 · G 挥手 · B 换装 · K 拍照 · J 手帐 · H 隐藏</p>'))
     const house=walker.room?.h.id||(walker.origin==='pic121'?'04017':walker.origin?.replace(/^(?:lobby|pic116_)/,''))
     const entry=meta.lobbies[house]?house:'04056'
     const visit=$('hallVisit')
@@ -83,13 +112,13 @@ export function createLife({scene,walker,camera,meta,light,views,canvas,go,tell,
   }
   function sun(value){document.querySelector('[data-time="'+value+'"]').click()}
   function photos(){
-    panel('<small>MINJIANG  /  02</small><h2>我的足迹</h2><section class="memories">'+places.filter(p=>album[p.id]).map(p=>
-      '<figure>'+(album[p.id]===true?'':('<a download="闽大-'+p.title+'.jpg" href="'+album[p.id]+'"><img src="'+album[p.id]+'"></a>'))+'<figcaption>'+p.title+' · '+p.stamp+'</figcaption></figure>').join('')+'</section>'+
-      '<p class="tip">'+(count()?'点照片保存到本机。':'找同学聊聊，带回第一枚印章。')+'</p><button id="backlife" class="go">回手帐</button>')
+    panel('<small>MINJIANG ALBUM · 校园留影</small><h2>我的足迹相册<em>'+count()+' / 9</em></h2><section class="memories">'+places.filter(p=>album[p.id]).map(p=>
+      '<figure>'+(album[p.id]===true?'<div class="stamp-only"><span>'+p.stamp+'</span></div>':('<a download="闽江大学-'+p.title+'.jpg" href="'+album[p.id]+'"><img src="'+album[p.id]+'" alt="'+p.title+'"></a>'))+'<figcaption>'+p.title+' · '+p.stamp+'</figcaption></figure>').join('')+'</section>'+
+      '<p class="tip">'+(count()?'点击照片即可保存原图到本机。':'在校园里寻找金色信标伙伴，带回第一枚印章。')+'</p><button id="backlife" class="go">返回探索图鉴</button>')
     $('backlife').onclick=journal
   }
   function speak(p){
-    panel('<small>校园伙伴　/　'+p.title+'</small><h2>'+p.who+'<em>'+p.stamp+'</em></h2><p>'+p.line+'</p><button class="go" id="accept">'+(album[p.id]?'再来一次':label[p.kind])+'</button>')
+    panel('<small>校园伙伴 · '+p.title+'</small><h2>'+p.who+'<em>印章「'+p.stamp+'」</em></h2><p class="dialogue">'+p.line+'</p><button class="go" id="accept">'+(album[p.id]?'再次挑战':'接下委托 · '+label[p.kind])+'</button>')
     $('accept').onclick=()=>{close();task=p;runTime=progress=0;started=false;lastGreeting=performance.now()+1800}
   }
   function award(image=true){
@@ -191,5 +220,17 @@ export function createLife({scene,walker,camera,meta,light,views,canvas,go,tell,
     }else if(near&&!walker.riding){const p=near;hint('E','和'+p.who+'聊聊',()=>speak(p))}
     else hint('','',null)
   }
-  return {tick,photo,journal,places,travel,get peers(){return room?.poses.length||0}}
+  function state(){
+    return {
+      collected:count(),
+      total:places.length,
+      album,
+      task,
+      near,
+      progress,
+      places,
+      peers:room?.poses||[]
+    }
+  }
+  return {tick,photo,journal,places,travel,state,get peers(){return room?.poses.length||0}}
 }

@@ -29,12 +29,20 @@ import hallIcon from 'icons/icons/landmark.js';
 import buildingIcon from 'icons/icons/building-2.js';
 import treeIcon from 'icons/icons/trees.js';
 import foodIcon from 'icons/icons/utensils.js';
-const icons={search:searchIcon,route:routeIcon,x:xIcon,sun:sunIcon,sunset:sunsetIcon,moon:moonIcon,layers:layersIcon,camera:cameraIcon,fullscreen:fullscreenIcon,plus:plusIcon,minus:minusIcon,home:homeIcon,map:mapIcon,aerial:aerialIcon,book:bookIcon,school:schoolIcon,music:musicIcon,water:waterIcon,sport:sportIcon,walk:walkIcon,up:upIcon,down:downIcon,left:leftIcon,right:rightIcon,hall:hallIcon,building:buildingIcon,tree:treeIcon,food:foodIcon};
-const icon=key=>svg(icons[key],{class:'lucide','aria-hidden':'true'});
+import menuIcon from 'icons/icons/menu.js';
+import gridIcon from 'icons/icons/layout-grid.js';
+import bikeIcon from 'icons/icons/bike.js';
+import flagIcon from 'icons/icons/flag.js';
+import compassIcon from 'icons/icons/compass.js';
+import handIcon from 'icons/icons/hand.js';
+import zapIcon from 'icons/icons/zap.js';
+import sparklesIcon from 'icons/icons/sparkles.js';
+const icons={search:searchIcon,route:routeIcon,x:xIcon,sun:sunIcon,sunset:sunsetIcon,moon:moonIcon,layers:layersIcon,camera:cameraIcon,fullscreen:fullscreenIcon,plus:plusIcon,minus:minusIcon,home:homeIcon,map:mapIcon,aerial:aerialIcon,book:bookIcon,school:schoolIcon,music:musicIcon,water:waterIcon,sport:sportIcon,walk:walkIcon,up:upIcon,down:downIcon,left:leftIcon,right:rightIcon,hall:hallIcon,building:buildingIcon,tree:treeIcon,food:foodIcon,menu:menuIcon,grid:gridIcon,bike:bikeIcon,flag:flagIcon,compass:compassIcon,hand:handIcon,zap:zapIcon,sparkles:sparklesIcon};
+const icon=key=>icons[key]?svg(icons[key],{class:'lucide','aria-hidden':'true'}):document.createTextNode('');
 
 export function mountIcons() {
   for(const el of document.querySelectorAll('[data-icon]')) {
-    el.prepend(icon(el.dataset.icon));
+    if(icons[el.dataset.icon]) el.prepend(icon(el.dataset.icon));
     if (el.title) el.setAttribute('aria-label',el.title);
     if (el.dataset.code) el.setAttribute('aria-label',el.dataset.code);
   }
@@ -4828,16 +4836,16 @@ export function createMap(meta, jump, pan) {
       if(stroke) {g.lineWidth=width;g.strokeStyle=stroke;g.stroke()}
     }
   }
-  g.fillStyle='#e6eeea';g.fillRect(0,0,348,304);
-  plot(meta.plan.land,'#a5cf92','#8abb87',2);
-  plot(meta.plan.water,'#68bacb','#68bacb');
-  plot(meta.plan.paths||[],null,'#f8f3d9',.98);
-  plot(meta.plan.roads,null,'#fff',1.65);
-  if(meta.plan.promenade)plot([meta.plan.promenade],null,'#a99874',1.2);
-  if(meta.plan.boardwalk)plot([meta.plan.boardwalk],null,'#ac6424',1.55);
-  plot(Object.values(meta.tracks).map(t=>t.loop),'#85b77b','#c26a51',1.6);
-  plot(meta.crossings.filter(b=>b.kind!=='pending').map(b=>b.axisXZ),null,'#fdf4d7',1.8);
-  plot(meta.plan.buildings,'#e69971','#c38768',0.9);
+  g.fillStyle='#0d2423';g.fillRect(0,0,348,304);
+  plot(meta.plan.land,'#193e36','#2b6254',1.8);
+  plot(meta.plan.water,'#1f6a6c','#359591',1.1);
+  plot(meta.plan.paths||[],null,'#8f8568',.95);
+  plot(meta.plan.roads,null,'#d5c8a3',1.65);
+  if(meta.plan.promenade)plot([meta.plan.promenade],null,'#c6ae7d',1.25);
+  if(meta.plan.boardwalk)plot([meta.plan.boardwalk],null,'#d9954c',1.55);
+  plot(Object.values(meta.tracks).map(t=>t.loop),'#285942','#c86f54',1.7);
+  plot(meta.crossings.filter(b=>b.kind!=='pending').map(b=>b.axisXZ),null,'#f6e2b3',1.9);
+  plot(meta.plan.buildings,'#c8a06f','#7f613f',0.95);
   plan.onclick=e=>{
     const rect=plan.getBoundingClientRect();
     const x=((e.clientX-rect.left)/rect.width*348-174)/scale;
@@ -4863,7 +4871,7 @@ export function createMap(meta, jump, pan) {
     ctx.drawImage(base,0,0);
     ctx.save();
     ctx.translate(px(focus.x),py(focus.z)); ctx.rotate(angle);
-    ctx.fillStyle='#00665fff';ctx.strokeStyle='#fff';ctx.lineWidth=3.2;
+    ctx.fillStyle='#f4d58d';ctx.strokeStyle='#091e1d';ctx.lineWidth=3.2;
     ctx.beginPath();ctx.moveTo(0,-17);ctx.lineTo(10,10);ctx.lineTo(0,6);ctx.lineTo(-10,10);ctx.closePath();
     ctx.stroke();ctx.fill();ctx.restore();
     host.hidden=!show;

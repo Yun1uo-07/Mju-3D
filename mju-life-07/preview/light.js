@@ -2,8 +2,8 @@ import stations from './stations.json';
 import * as T from 'three';
 
 const presets = {
-  day:    {sky:0x3c76b8, horizon:0xdce8f0, light:0xfff2dc, sun:[0.48,0.84,0.44], power:3.12, ambient:1.06, exposure:1.00, glow:0},
-  sunset: {sky:0x5b76b8, horizon:0xffc38e, light:0xffa452, sun:[-0.92,0.28,0.36], power:3.45, ambient:0.95, exposure:0.96, glow:0.46},
+  day:    {sky:0x3a74b6, horizon:0xdde9f2, light:0xfff3de, sun:[0.48,0.82,0.46], power:3.16, ambient:1.04, exposure:1.01, glow:0},
+  sunset: {sky:0x4b63a3, horizon:0xffbe82, light:0xffa04a, sun:[-0.88,0.25,0.40], power:3.85, ambient:1.12, exposure:1.04, glow:0.54},
   night:  {sky:0x081028, horizon:0x1e2e4a, light:0x95b8f2, sun:[0.3,0.66,-0.83], power:0.68, ambient:0.58, exposure:1.04, glow:1.55},
 };
 
@@ -174,7 +174,7 @@ export function lightCampus(scene, renderer, handles, meta) {
     sun.shadow.camera.updateProjectionMatrix();
     renderer.shadowMap.needsUpdate=true;
   }
-  return {set,update,dir,get night(){return preset==='night'},get daylight(){return preset!=='night' && sun.castShadow},shadow(value) {
+  return {set,update,dir,get sunColor(){return sun.color},get sunset(){return preset==='sunset'},get night(){return preset==='night'},get daylight(){return preset!=='night' && sun.castShadow},shadow(value) {
     renderer.shadowMap.enabled=sun.castShadow=value;
     renderer.shadowMap.needsUpdate=true;
   }};

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {broadleafGeometry,farCanopyGeometry,addFoliageSSS,twigMaterial,localBatches} from './trees.js';
+import {broadleafGeometry,farCanopyGeometry,metasequoiaGeometry,addFoliageSSS,twigMaterial,localBatches} from './trees.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 function seeded() {
@@ -82,7 +82,7 @@ export function plantGarden(scene, points, grovePoints, lamps, bark, boardwalk=[
   const local=localBatches();
   const avenue=[], hardwood=[], pines=[], shrubs=[], trunks=[], shadows=[], flowers=[];
   for (const [x,z,k,type] of points) {
-    const pine = type===3 || (type===0 && random()<0.08);
+    const pine = type===3 || (type===0 && (random()<0.14 || (x<-160&&x>-360&&z>-820&&z<-520&&random()<0.42)));
     const h = k * (type===1 ? 0.88 : type===2 ? 1.12 : 1.02);
     const data = {x,z,h,angle:random()*6.28};
     trunks.push(data);
@@ -177,7 +177,11 @@ export function plantGarden(scene, points, grovePoints, lamps, bark, boardwalk=[
     local.add(branches,items,108);
     local.add(tips,items,156);
   }
-  local.add(batch(crown(random,true,false).scale(.84,1,.84),foliage,pines,[0x315e49,0x3e6545,0x416844]),pines,490);
+  // Tall metasequoia / eucalyptus spires with subtle warm russet seasonal accents seen in aerial footage.
+  const spireGeo=metasequoiaGeometry();
+  const spireFar=farCanopyGeometry(1).scale(.72,1.25,.72);
+  const spireBatch=batch(spireGeo,farFoliage,pines,[0x355f44,0x3f6945,0x497246,0x587643,0x8c5a37,0x765a38]);
+  local.add(spireBatch,pines,180,spireFar,farFoliage);
   // Drooping sprays and a tapering tip break up the silhouette of conifers.
   const sprays=[];
   for(let level=0;level<9;level++){

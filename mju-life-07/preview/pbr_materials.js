@@ -490,7 +490,14 @@ export async function buildCampusMaterialLibrary(renderer) {
               float b=length(d-vec2(mast.x,0.));
               return (.39+.57*(1.-smoothstep(0.,50.,a))+.29*middle*(1.-smoothstep(0.,27.,b)))*
                      (1.-smoothstep(1.,1.34,length(vec2(d.x,max(0.,d.y-mast.y))/mast.x)));
-            }\n`+shader.fragmentShader.replace('#include <emissivemap_fragment>',
+            }\n`+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+            ${/^pitch_(grass|green)$/.test(mat.name)?`
+              // Alternating mowed turf stripes + subtle natural wear patches seen in campus drone shots.
+              float stripe=smoothstep(-.15,.15,sin(groundXZ.y*.58));
+              float wear=sin(groundXZ.x*.09+groundXZ.y*.07)*cos(groundXZ.x*.05-groundXZ.y*.11);
+              diffuseColor.rgb*=mix(vec3(.92,.95,.88),vec3(1.06,1.04,.96),stripe)*(.96+.04*wear);
+            `:''}
+          `).replace('#include <emissivemap_fragment>',
               '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * fieldLight * '+pool+';');
         };
       }
@@ -588,17 +595,17 @@ export async function buildCampusMaterialLibrary(renderer) {
     // Pitched roof tiles (gentle anti-moiré bumpScale to stay crisp without distant sparkle)
     if (name === 'hip_terracotta') {
       return new THREE.MeshStandardMaterial({
-        name, color: 0xffffff, map: roofTerracotta.map, bumpMap: roofTerracotta.bumpMap, bumpScale: 0.055, roughness: 0.78, metalness: 0.03,
+        name, color: 0xf4ded4, map: roofTerracotta.map, bumpMap: roofTerracotta.bumpMap, bumpScale: 0.068, roughness: 0.72, metalness: 0.04, envMapIntensity: 0.65,
       });
     }
     if (name === 'hip_skyblue') {
       return new THREE.MeshStandardMaterial({
-        name, color: 0xffffff, map: roofSkyBlue.map, bumpMap: roofSkyBlue.bumpMap, bumpScale: 0.055, roughness: 0.68, metalness: 0.04, envMapIntensity: 0.75,
+        name, color: 0xf0f7ff, map: roofSkyBlue.map, bumpMap: roofSkyBlue.bumpMap, bumpScale: 0.068, roughness: 0.62, metalness: 0.06, envMapIntensity: 0.92,
       });
     }
     if (name === 'hip_charcoal') {
       return new THREE.MeshStandardMaterial({
-        name, color: 0xffffff, map: roofCharcoal.map, bumpMap: roofCharcoal.bumpMap, bumpScale: 0.055, roughness: 0.80, metalness: 0.04,
+        name, color: 0xebeef2, map: roofCharcoal.map, bumpMap: roofCharcoal.bumpMap, bumpScale: 0.068, roughness: 0.74, metalness: 0.06, envMapIntensity: 0.65,
       });
     }
 
@@ -626,14 +633,14 @@ export async function buildCampusMaterialLibrary(renderer) {
     if (name === 'water') {
       const m = new THREE.MeshPhysicalMaterial({
         name,
-        color: new THREE.Color(0x327673),
-        roughness: 0.09,
-        metalness: 0.12,
-        clearcoat: 0.22,
-        clearcoatRoughness: 0.08,
+        color: new THREE.Color(0x1b3a32),
+        roughness: 0.055,
+        metalness: 0.14,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.06,
         bumpMap: waterBump,
-        bumpScale: 0.21,
-        envMapIntensity: 0.54,
+        bumpScale: 0.18,
+        envMapIntensity: 0.96,
       });
       dynamicHandles.waterMats.push(m);
       return m;
@@ -641,11 +648,11 @@ export async function buildCampusMaterialLibrary(renderer) {
 
     if (name === 'green_lawn') {
       return new THREE.MeshStandardMaterial({
-        name, color: 0xd9dfcb, ...grass, roughness: 0.94,
+        name, color: 0xcbd5b8, ...grass, roughness: 0.94,
       });
     }
     if (name==='pitch_grass'||name==='pitch_green'||name==='pitch_dark'||name==='ochre_turf') {
-      const tint={pitch_grass:0xffe69a,pitch_green:0xe4f09b,pitch_dark:0x94c094,ochre_turf:0xf9d487};
+      const tint={pitch_grass:0xc9d796,pitch_green:0xbcd08a,pitch_dark:0x86ab7c,ochre_turf:0xd9c57e};
       return new THREE.MeshStandardMaterial({name,color:tint[name],...grass,roughness:.93});
     }
     if (name === 'court_turf') {

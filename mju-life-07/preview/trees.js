@@ -104,6 +104,34 @@ export function farCanopyGeometry(style){
   return mergeGeometries(cards);
 }
 
+export function metasequoiaGeometry(){
+  // Tall slender upright metasequoia / eucalyptus spires seen along South Gate west flank & Furong Plaza.
+  const random=seededRandom(904), cards=[], v=new T.Vector3(), center=new T.Vector3(0,7.5,0);
+  for(let lvl=0;lvl<7;lvl++){
+    const t=lvl/6, y=3.6+t*8.4, r=(1.75-1.15*t)*(.9+.2*random());
+    const count=lvl>4?3:4;
+    for(let k=0;k<count;k++){
+      const ang=(k/count)*Math.PI+lvl*.65+random()*.3;
+      const w=r*1.85, h=2.35-t*.45;
+      const card=new T.PlaneGeometry(w,h);
+      card.rotateX(-.18+random()*.36);
+      card.rotateY(ang);
+      card.translate(Math.cos(ang)*r*.22,y,Math.sin(ang)*r*.22);
+      const pos=card.attributes.position, norm=card.attributes.normal, col=[];
+      for(let j=0;j<pos.count;j++){
+        v.fromBufferAttribute(pos,j).sub(center).normalize();
+        v.y+=.45;v.normalize();
+        norm.setXYZ(j,v.x,v.y,v.z);
+        const s=T.MathUtils.clamp(.58+.42*(pos.getY(j)-3.0)/9.2,0.52,1.0);
+        col.push(s*.95,s,s*.86);
+      }
+      card.setAttribute('color',new T.Float32BufferAttribute(col,3));
+      cards.push(card);
+    }
+  }
+  return mergeGeometries(cards);
+}
+
 export function addFoliageSSS(mat){
   mat.customProgramCacheKey=()=>'foliage-sss-v1';
   mat.onBeforeCompile=s=>{

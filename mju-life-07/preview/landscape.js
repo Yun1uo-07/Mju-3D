@@ -43,18 +43,48 @@ export async function createLandscape(scene) {
   const elevations=new Int16Array(grid)
   const terrain=new T.PlaneGeometry(17100,17100,200,200).rotateX(-Math.PI/2)
   const vertices=terrain.attributes.position, colors=new Float32Array(3*vertices.count)
-  const shade=new T.Color(),valley=new T.Color(0x395641),ridge=new T.Color(0x718469)
+  const shade=new T.Color(),valley=new T.Color(0x456343),ridge=new T.Color(0x5b7261)
   let rnd=19
   for(let i=0;i<vertices.count;i++) {
-    const x=vertices.getX(i),z=vertices.getZ(i),h=elevations[Math.floor(i/201)*802+(i%201)*2]*.1
+    const x=vertices.getX(i),z=vertices.getZ(i)
+    let h=elevations[Math.floor(i/201)*802+(i%201)*2]*.1
+    // Accentuate distant Qishan mountain ridges beyond campus perimeter (~1.3km-6km) matching aerial drone views.
+    const dist=Math.hypot(x,z)
+    if(dist>1250){
+      const t=T.MathUtils.smoothstep(dist,1250,3400)
+      const ang=Math.atan2(z,x)
+      // Stronger ridge silhouette behind South Gate axis (-Z) and west flank (-X) like real Qishan peaks.
+      const dirWeight=.65+.55*Math.max(0,-Math.sin(ang))+0.35*Math.max(0,-Math.cos(ang))
+      const ridgeWave=Math.sin(x*.0019+z*.0013)*.5+.5
+      const ridgeDetail=Math.cos(x*.0048-z*.0037)*.35+.5
+      h+=t*dirWeight*(95+145*ridgeWave*ridgeDetail)
+    }
     vertices.setY(i,h-.5)
-    const patch=.20*Math.sin(.007*x+.001*z)*Math.cos(z*.012)+.053*Math.cos(x*.06-z*.03)
-    shade.copy(valley).lerp(ridge,T.MathUtils.clamp(.24+patch+h/1450,0,1))
+    const patch=.18*Math.sin(.007*x+.001*z)*Math.cos(z*.012)+.05*Math.cos(x*.06-z*.03)
+    shade.copy(valley).lerp(ridge,T.MathUtils.clamp(.22+patch+h/420,0,1))
     rnd=(Math.imul(1664525,rnd)+1013904223)>>>0
-    shade.multiplyScalar(.87+.25*rnd/4294967296).toArray(colors,3*i)
+    shade.multiplyScalar(.88+.22*rnd/4294967296).toArray(colors,3*i)
   }
   terrain.setAttribute('color',new T.BufferAttribute(colors,3));terrain.computeVertexNormals()
-  const mesh=new T.Mesh(terrain,new T.MeshLambertMaterial({vertexColors:true}))
+  const terrainMat=new T.MeshLambertMaterial({vertexColors:true})
+  const moodUniform={value:0} // 0=day, 1=sunset, 2=night
+  terrainMat.customProgramCacheKey=()=>'qishan-aerial-v1'
+  terrainMat.onBeforeCompile=s=>{
+    s.uniforms.terrainMood=moodUniform
+    s.vertexShader='varying vec3 vHillPos;\n'+s.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\nvHillPos=(modelMatrix*vec4(transformed,1.)).xyz;')
+    s.fragmentShader='varying vec3 vHillPos;uniform float terrainMood;\n'+s.fragmentShader.replace('#include <opaque_fragment>',`
+      float dCam=length(vHillPos.xz-cameraPosition.xz);
+      float haze=smoothstep(950.,4600.,dCam)*clamp(1.15-vHillPos.y/680.,.25,1.);
+      vec3 dayHaze=vec3(.56,.69,.79);
+      vec3 sunsetHaze=vec3(.86,.64,.56);
+      vec3 nightHaze=vec3(.07,.11,.19);
+      vec3 targetHaze=terrainMood<1.5?mix(dayHaze,sunsetHaze,clamp(terrainMood,0.,1.)):mix(sunsetHaze,nightHaze,clamp(terrainMood-1.,0.,1.));
+      outgoingLight=mix(outgoingLight,targetHaze,haze*.78);
+      #include <opaque_fragment>
+    `)
+  }
+  const mesh=new T.Mesh(terrain,terrainMat)
   mesh.name='福州盆地 · 校外高程';scene.add(mesh)
   const ao=new T.DataTexture(new Uint8Array(mask),3072,3072,T.RedFormat)
   ao.generateMipmaps=true;ao.minFilter=T.LinearMipMapLinearFilter;ao.magFilter=T.LinearFilter;ao.needsUpdate=true
@@ -87,5 +117,5 @@ export async function createLandscape(scene) {
     })
   }
   const fly=birds(scene)
-  return {finish,update(t,camera,n){night.value=n?1:0;fly(t,camera)}}
+  return {finish,update(t,camera,n,sunset=false){night.value=n?1:0;moodUniform.value=n?2:sunset?1:0;fly(t,camera)}}
 }

@@ -10,7 +10,8 @@ import {finishArchitecture,finish} from './architecture.js';
 let architecture;
 import {createLandscape} from './landscape.js';
 import {createLife} from './life.js';
-let life,landscape,high=false;
+import {createGameHud} from './game-hud.js';
+let life,landscape,gameHud,high=false;
 const extras=[];
 function collectDetail(group) {
   group.updateWorldMatrix(true,true);
@@ -153,6 +154,16 @@ function adapt(dt){
   if(fps>56) scale=Math.min(1,scale+0.045);
   if(before!==scale) resize();
   elapsed=samples=0;
+}
+function expandTools(on){
+  const mapOpen=Boolean(on);
+  document.body.classList.toggle('map-tools',mapOpen);
+  $('map-menu')?.setAttribute('aria-expanded',String(mapOpen));
+}
+function showLayers(){
+  expandTools(true);
+  $('settings').hidden=false;
+  stats();
 }
 function hidePanels(){
   $('finder-panel').hidden=$('settings').hidden=true;
@@ -458,6 +469,34 @@ function wire(){
     if(walker.active) {walker.leave();return}
     hidePanels();stop();setFloor('all');walker.enter(current);
   };
+  $('map-menu')?.addEventListener('click',()=>{
+    const open=!document.body.classList.contains('map-tools');
+    expandTools(open);
+    if(!open)hidePanels();
+  });
+  $('walk-menu')?.addEventListener('click',()=>{
+    const open=!document.body.classList.contains('walk-tools');
+    document.body.classList.toggle('walk-tools',open);
+    $('walk-menu').setAttribute('aria-expanded',String(open));
+    if(!open)hidePanels();
+  });
+  $('places')?.addEventListener('click',()=>{
+    const nav=document.querySelector('nav');
+    const open=!nav.classList.contains('expanded');
+    nav.classList.toggle('expanded',open);
+    $('places').setAttribute('aria-expanded',String(open));
+  });
+  $('start-lap')?.addEventListener('click',()=>{
+    hidePanels();stop();setFloor('all');
+    const trackKey=meta.tracks[current]?current:'field';
+    jump(trackKey,true);walker.enter(trackKey);
+  });
+  $('challenge')?.addEventListener('click',()=>{
+    hidePanels();stop();setFloor('all');
+    walker.startChallenge();
+  });
+  $('walk-shot')?.addEventListener('click',()=>$('shot')?.click());
+  $('walk-skin')?.addEventListener('click',()=>walker.switchSkin());
   $('fullscreen').hidden=!document.fullscreenEnabled;
   $('fullscreen').onclick=()=> (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>tell('浏览器暂不支持全屏'));
   $('shot').onclick=()=>{
@@ -505,7 +544,8 @@ function tick(now){
   } else if(walker.active) walker.step(dt);
   else orbit.update();
   life.tick(dt,now);
-  landscape.update(now/1000,camera,light.night);
+  landscape.update(now/1000,camera,light.night,light.sunset);
+  gameHud?.update(dt,now);
   if(walker.active&&!document.hidden)wake();
   const navigating=navigator.getPoints().length>0 && !motion.matches;
   if(dirty) lastActive=now;
@@ -541,7 +581,7 @@ function tick(now){
   cull(camera,walker.active,high,outside.visible);
   const enclosed=walker.active&&outside.visible&&entrances.enclosed(camera);
   camera.layers.set(enclosed?4:0);
-  if(!enclosed)river(camera,motion.matches?0:now);
+  if(!enclosed)river(camera,motion.matches?0:now,light);
   renderScene();
   map(camera,focus,$('chk-labels').checked&&!walker.active&&floor==='all'&&!cruise,current);
   stats();
@@ -624,6 +664,7 @@ async function init() {
   life=createLife({scene,camera,walker,light,meta,views,canvas,tell,
     go(id,race=false){jump(id,true);if(race)walker.startChallenge();else walker.enter(id)},
     quality(on){high=on;scale=1;resize();redrawShadows()}});
+  gameHud=createGameHud({meta,views,walker,camera,life,tell});
   // Upload shared office and dining textures before the first visit. Warm
   // the two materials without drawing any off-camera building or shadow.
   const firstUse=new T.Group(),warmed=new Set()

@@ -67,7 +67,7 @@ export function createWalker({entrances,scene,camera,orbit,canvas,collisions,met
   }
   const feet=v(),was=v(),focus=v(),move=v(),head=v(),back=v(),probe=v(),side=v();
   const button=$('btn-walk').querySelector('span'),mode=$('view-mode'),jog=$('run-mode');
-  let active=false,drag,yaw,pitch,third=true,running=false,boom=5.35,actual=boom;
+  let active=false,drag,yaw,pitch,third=true,running=false,boom=5.35,actual=boom,walkKph=0;
   let waitForGround=false,guideIndex=0,guiding=false;
   let tour;
   const guide=$('guide'),guideLabel=guide.querySelector('span');
@@ -283,6 +283,8 @@ export function createWalker({entrances,scene,camera,orbit,canvas,collisions,met
   window.addEventListener('keydown',e=>{
     if(!active||document.querySelector('dialog[open]')||e.target.matches?.('input,select,textarea')||e.altKey||e.ctrlKey||e.metaKey)return;
     if(e.code==='KeyV'&&!e.repeat)toggle();
+    if(e.code==='KeyF'&&!e.repeat)toggleRide();
+    if(e.code==='KeyK'&&!e.repeat)$('shot')?.click();
     if(e.code==='Space' && riding)e.preventDefault();
     if(e.code==='KeyR'&&!e.repeat&&riding&&originId==='rideRoad')startChallenge();
     keys.add(e.code);
@@ -414,6 +416,8 @@ export function createWalker({entrances,scene,camera,orbit,canvas,collisions,met
       student.body.scale.x=1-.186*t
     }
     if(student.animate(distance,dt,run,Math.atan2(-move.x,-move.z)))wake();
+    const targetKph=dt>0&&distance>0.0005?(distance/dt)*3.6:0;
+    walkKph=MathUtils.lerp(walkKph,targetKph,dt?1-Math.exp(-dt*10):1);
   }
   function updateShadow(light){
     student.headlight.visible=riding&&light.night;
@@ -430,5 +434,7 @@ export function createWalker({entrances,scene,camera,orbit,canvas,collisions,met
     get heading(){return student.root.rotation.y},get origin(){return originId},
     groundAt(p){return floor(p,queries(p,3))?.point.y??p.y},
     updateShadow,toggleRide,startChallenge,
-    get first(){return !third},get room(){return entrances.here},get active(){return active},get position(){return feet},get riding(){return riding}};
+    get first(){return !third},get room(){return entrances.here},get active(){return active},get position(){return feet},get riding(){return riding},
+    get sprinting(){return running||keys.has('ShiftLeft')||keys.has('ShiftRight')},
+    get speedKph(){return riding?Math.abs(motor.speed)*3.6:walkKph}};
 }
