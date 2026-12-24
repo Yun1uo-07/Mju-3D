@@ -30,8 +30,8 @@ async function scanned(name,aniso,tint,strength,repeat=1) {
     const v=data[i+k]*tint[k];
     // The scan has deep black fissures. Compress its darkest values to
     // match the relatively even, fine aggregate seen on the campus avenue.
-    if(name==='asphalt_02')data[i+k]=v*.48+(.52*[102,105,108][k]);
-    else data[i+k]=name==='white_plaster_02'?v*.46+224*.54:v;
+    if(name==='asphalt_02')data[i+k]=v*.62+(.38*[94,97,102][k]);
+    else data[i+k]=name==='white_plaster_02'?v*.56+224*.44:v;
   }
   c.putImageData(pixels,0,0);
   const map=finalizeTex(canvas,true,repeat,repeat,aniso);
@@ -399,8 +399,8 @@ export async function buildCampusMaterialLibrary(renderer) {
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
   const [grass,street,plaster,bark,paving,environment]=await Promise.all([
-    scanned('grass_ground',maxAniso,[.79,1.37,.89],.43,.67),
-    scanned('asphalt_02',maxAniso,[1.02,1.04,1.09],.23,1.75),
+    scanned('grass_ground',maxAniso,[.79,1.37,.89],.55,.67),
+    scanned('asphalt_02',maxAniso,[.98,1.00,1.05],.42,1.75),
     scanned('white_plaster_02',maxAniso,[1.62,1.65,1.72],.24,.38),
     scanned('japanese_camphor_bark',maxAniso,[.77,.76,.76],.75,1),
     scanned('concrete_pavement',maxAniso,[1.51,1.59,1.69],.46,.8),

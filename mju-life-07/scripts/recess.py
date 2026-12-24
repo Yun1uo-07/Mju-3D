@@ -14,6 +14,9 @@ clock=axes(376.8,324,0,1,[[-3.08,3.08],[3.18,20.22],[-5.49,5.394]])
 c3=axes(242.46,84.42,-.448,.894,[[-10.74,10.74],[.256,3.284],[-4.6,2.09]])
 c2=axes(318.13,175.29,-.939,.343,[[-10.74,10.74],[.256,3.284],[-4.6,2.09]])
 info=axes(164,70.27,-.122,.993,[[-9.08,9.08],[.17,8.74],[-4.43,1.04]])
+# Open the entire ground-floor breezeway through 04060 (east wing depth ~7.5m, west wing depth ~24.5m).
+info_through_e=axes(164,70.27,-.122,.993,[[-9.12,9.12],[.09,4.48],[-9.4,1.2]])
+info_through_w=axes(164,70.27,-.122,.993,[[-9.12,3.85],[.09,4.48],[-25.8,-4.0]])
 # Local Z runs from the centre line of the gallery towards the outside stair.
 def opening(x,z,dx,dz):
  tx,tz=np.array([dx,dz])/np.hypot(dx,dz)
@@ -21,7 +24,7 @@ def opening(x,z,dx,dz):
  return [at([[-1.36,1.36],[6.844,9.131],[-.44,7.98]]),at([[-2.35,2.35],[.268,9.37],[4.13,11.43]])]
 first=opening(332,204.3,1.6,12.1)
 second=opening(281.5,106.7,9.3,10.3)
-jobs={'indoor_04001':[clock,*first],'indoor_04002':[c2,*first,*second],'indoor_04003':[c3,second[1]],'facades':[clock,c2,c3,*first,*second],'campus_exterior':[info]}
+jobs={'indoor_04001':[clock,*first],'indoor_04002':[c2,*first,*second],'indoor_04003':[c3,second[1]],'facades':[clock,c2,c3,*first,*second],'campus_exterior':[info,info_through_e,info_through_w]}
 def cut(tris,box):
  origin,transform,ranges=box
  u=(tris[:,:,:3]-origin)@transform
@@ -94,7 +97,7 @@ def rewrite(name,boxes,source=None):
    for b in boxes:
     if not close(b):continue
     material=doc['materials'][p['material']]['name']
-    if name=='campus_exterior' and not any(s in material for s in ('bldg','limestone','glaze','pillar','cream_stone','sandstone','building','metal','window')):continue
+    if name=='campus_exterior' and not any(s in material for s in ('bldg','limestone','glaze','pillar','cream_stone','sandstone','building','metal','window','podium_stone')):continue
     tr=np.concatenate(arrays,axis=1)[idx.reshape(-1,3)]
     res=cut(tr,b)
     if res is tr:continue

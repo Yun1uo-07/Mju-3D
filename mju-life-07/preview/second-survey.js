@@ -335,33 +335,186 @@ export function secondSurvey(h){
    }
  }
  end()
- start('pic221','师生综合服务中心 · 开敞走廊',164,70.27,-.122,.993,[-9.728,9.42,2.12,-1.16,3.652,.036])
- block(pave,0,.389,-1.16,18.017,.542,6.406)
- block(dark,0,8.54,-1.245,18.21,.2,6.345)
- for(const side of [-1,1])block(shell,9.02*side,4.4,-1.981,.31,8.462,4.857)
- for(let i=-11;i<12;i++)block(ash,0,8.431,-1.18+i*.249,17.84,.06,.086)
+ start('pic221','师生综合服务中心 · 架空穿堂',164,70.27,-.122,.993,[-9.728,9.42,2.12,-1.16,3.652,.036])
+ // Main front colonnade floor (y top = 0.66m) and full north-south breezeway deck.
+ block(pave,0,.389,-1.35,18.1,.542,6.8)
+ // East-half through floor (-4.75 to -8.4) and west-half deep breezeway (-4.75 to -24.8).
+ block(pave,0,.389,-6.6,18.1,.542,4.2)
+ block(pave,-2.6,.389,-16.7,12.9,.542,16.4)
+ // Upper 2F colonnade soffit (8.54m, tucked behind the stone arches at z=1.35) and breezeway ceiling slab (4.48m).
+ block(dark,0,8.54,-1.65,18.21,.2,5.5)
+ block(dark,0,4.52,-6.6,18.2,.18,4.4)
+ block(dark,-2.6,4.52,-16.7,13.0,.18,16.4)
+ // Side walls only on upper 2F (y=4.55..8.55), keeping ground floor open east-west too.
+ for(const side of [-1,1])block(shell,9.02*side,6.55,-1.981,.31,4.05,4.857)
+ // Timber/slate ceiling slats under front portico (stopping cleanly behind arch spandrels) and breezeway.
+ for(let i=-11;i<=8;i++)block(ash,0,8.431,-1.18+i*.249,17.84,.06,.086)
+ for(let z=-5.0;z>=-8.3;z-=.55)block(ash,0,4.41,z,17.8,.05,.09)
+ for(let z=-9.0;z>=-24.4;z-=.7)block(ash,-2.6,4.41,z,12.6,.05,.09)
+ // Recessed linear ceiling lights through the ground breezeway.
+ for(const z of [-6.6,-11.5,-16.5,-21.5]){
+   const w=z>-9?14:9.6, cx=z>-9?0:-2.6
+   for(const s of [-1,1]){
+     block(black,cx+s*w*.28,4.39,z,3.4,.05,.18)
+     block(lit,cx+s*w*.28,4.355,z,3.25,.035,.13)
+   }
+ }
+ // Upper-floor (2F) glass curtain wall and lintel beam above the open ground breezeway.
  for(const x of [-6,0,6]){
    block(white,x,4.531,-3.71,5.982,.446,.794)
-   block(rough,x,.783,-3.932,6,.231,.244)
-   block(ash,x,4.032,-3.746,5.95,.12,.314)
-   block(rail,x,2.159,-3.893,.094,2.992,.124)
+   block(ash,x,4.28,-3.746,5.95,.12,.314)
    for(const i of [-1,1]){
-    block(white,x+i*2.713,4.4,-3.958,.475,8.13,.819)
+    block(white,x+i*2.713,6.55,-3.958,.475,3.95,.819)
     block(cold,x+i*1.27,8.377,-1.447,1.15,.07,.137)
    }
  }
- 
  for(let i=-1;i<=1;i++){
    arch(6*i,2.24,4.991,7.93,.861,9.33,.89,shell)
-   windowWall(i*6,.656,-4.109,5.075,7.826,6,false,black)
-   for(const h of [1.661,2.48])block(rail,i*6+.166,h,-3.853,.065,.458,.054)
+   // Upper 2F curtain wall only (starts at y=4.62), leaving ground floor completely open!
+   windowWall(i*6,4.62,-4.109,5.075,3.88,6,false,black)
  }
+ // Four grand front portico piers + structural breezeway columns along the through passage.
  for(let i=-1.5;i<=1.5;i++){
   block(shell,i*6,4.876,1.424,1.045,8.93,1.761)
   block(rough,i*6,.618,1.39,1.335,.613,1.913)
+  // Mid-line piers supporting the 2F beam (cleanly spaced 6m apart for wide walkthrough).
+  block(shell,i*6,2.56,-4.02,.62,3.88,.62)
+  block(rough,i*6,.78,-4.02,.72,.28,.72)
  }
+ // Rear breezeway columns along the north exit and west deep wing.
+ for(const x of [-8.7,-3.0,3.2,8.7]){
+  block(shell,x,2.56,-8.35,.56,3.88,.56)
+  block(rough,x,.78,-8.35,.66,.28,.66)
+ }
+ for(const z of [-13.6,-19.0,-24.4]){
+  for(const x of [-8.7,-3.0,3.2]){
+   block(shell,x,2.56,z,.54,3.88,.54)
+   block(rough,x,.78,z,.64,.28,.64)
+  }
+ }
+ // South main steps, east/west gentle access steps, and north breezeway exit steps.
  stairs(0,2.037,18,4,.131,.385,.136)
+ // North exit stairs (east bay at z=-8.7, west deep bay at z=-24.9) facing -Z.
+ for(let s=0;s<4;s++){
+   const h=.136+(4-s)*.131
+   block(grey,6.0,h*.5,-8.72-s*.385,5.8,h,.39)
+   block(grey,-2.6,h*.5,-24.92-s*.385,12.6,h,.39)
+ }
+ // East/West side transition steps on the open portico flanks so walking sideways is smooth.
+ for(const side of [-1,1]){
+   for(let s=0;s<4;s++){
+     const h=.136+(4-s)*.131
+     block(grey,side*(9.24+s*.385),h*.5,-1.2,0.39,h,5.6)
+   }
+ }
  end()
+
+ // Ground-level covered rain walkway connecting 04060 (师生综合服务中心) east face cleanly to
+ // the outer apron of 04003 (教学楼3#) west entrance canopy without colliding with its red piers.
+ {
+  const ax=201.40,az=73.10,bx=224.65,bz=66.55
+  const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz)
+  const ux=dx/L,uz=dz/L // corridor axis from 04060 -> 04003 west porch apron
+  // Local +X runs along corridor (ux, uz); local +Z is right-hand normal (-uz, ux).
+  start('infoLink','师生综合服务中心 · 三号楼风雨连廊',(ax+bx)*.5,(az+bz)*.5,-uz,ux)
+  const half=L*.5, w=4.6, roofW=5.55, hCol=3.18
+  // Continuous granite walkway deck (y top = 0.22m) extending flush to Bldg 3 entrance apron.
+  block(pave,.6,.11,0,L+2.1,.22,w)
+  for(const s of [-1,1]){
+   block(grey,.5,.075,s*(w*.5+.18),L+1.8,.15,.36)
+   block(seal,.5,.223,s*(w*.5-.12),L+1.8,.01,.12)
+  }
+  // 6 pairs of warm stone square columns (stopping cleanly outside Bldg 3's existing entrance canopy).
+  const bays=5, step=L/bays
+  for(let i=0;i<=bays;i++){
+   const x=-half+i*step
+   for(const s of [-1,1]){
+    const z=s*(w*.5-.26)
+    block(rough,x,.42,z,.48,.44,.48)
+    block(shell,x,1.84,z,.38,2.48,.38)
+    block(white,x,3.12,z,.46,.14,.46)
+   }
+   block(shell,x,hCol+.14,0,.30,.26,w-.12)
+  }
+  // Longitudinal fascia beams, dark slate soffit slats, and warm LED strip lights.
+  for(const s of [-1,1]){
+   block(shell,0,hCol+.16,s*(w*.5-.26),L+.7,.30,.34)
+   block(white,0,hCol+.35,s*(roofW*.5-.08),L+1.0,.14,.22)
+  }
+  block(dark,0,hCol+.33,0,L+.9,.12,roofW-.28)
+  for(let i=-24;i<=24;i++){
+   block(ash,i*(L/48),hCol+.25,0,.08,.05,w-.5)
+  }
+  for(let i=0;i<bays;i++){
+   const x=-half+(i+.5)*step
+   block(black,x,hCol+.23,0,1.85,.055,.22)
+   block(lit,x,hCol+.195,0,1.72,.038,.15)
+  }
+  // Subtle pitched terracotta-tinted standing-seam roof cap matching Bldg 3 & Service Center.
+  const roofMat=mat('CorridorRoof',0x8d4939,{roughness:.66,metalness:.14})
+  for(const s of [-1,1]){
+   block(roofMat,0,hCol+.60,s*(roofW*.245),L+1.1,.09,roofW*.52,0,[s*.16,0,0])
+  }
+  block(ash,0,hCol+.82,0,L+1.1,.11,.26)
+  // West entrance portal frame meeting 04060 east facade cleanly (protruding past facade reveals).
+  block(shell,-half-.05,1.85,0,.58,3.55,w+.72)
+  block(glass,-half+.18,1.75,0,.12,2.95,3.2)
+  for(const s of [-1,1])block(black,-half+.25,1.75,s*1.6,.09,3.0,.11)
+  block(black,-half+.25,3.25,0,.09,.12,3.3)
+  // Street-level campus life micro-props alongside the covered walkway (keeping central bay open for crossing):
+  const woodBench=mat('BenchCedar',0x8c5a37,{roughness:.76})
+  let sRnd=51923
+  const prand=()=>((sRnd=Math.imul(1664525,sRnd)+1013904223>>>0)/4294967296)
+  const shrubLeaf=mat('PlanterLeafCard',0xffffff,{alphaTest:.44,side:T.DoubleSide,roughness:.88,map:canvas(256,256,(g,cw,ch)=>{
+   for(let i=0;i<240;i++){
+    const a=prand()*Math.PI*2, rad=Math.sqrt(prand())*98
+    const lx=cw*.5+Math.cos(a)*rad, ly=ch*.56+Math.sin(a)*rad*.78
+    g.fillStyle='hsl('+(86+prand()*28)+' '+(34+prand()*16)+'% '+(22+prand()*24)+'%)'
+    g.beginPath();g.ellipse(lx,ly,5+prand()*8,3+prand()*5,prand()*Math.PI,0,Math.PI*2);g.fill()
+   }
+  })})
+  for(const x of [-half+step*.5, half-step*.5]){
+   for(const s of [-1,1]){
+    const pz=s*(w*.5+1.25)
+    block(grey,x,.24,pz,2.2,.42,.74)
+    block(ash,x,.47,pz,2.26,.05,.80)
+    // Natural crossed alpha-cutout leafy foliage sprays inside each granite planter.
+    for(let k=0;k<9;k++){
+     const ox=-.82+k*.205, oy=.74+(k%2)*.05
+     for(let j=0;j<2;j++){
+      add(shrubLeaf,new T.PlaneGeometry(.76,.62),x+ox,oy,pz+((k+j)%3-1)*.08,[((k*5+j)%7-3)*.06,j*1.57+k*.42,0])
+     }
+    }
+   }
+  }
+  // Campus timber benches set comfortably clear of the south column line.
+  for(const x of [-half+step*1.5, half-step*1.5]){
+   const bz=w*.5+1.48
+   block(woodBench,x,.44,bz,1.82,.07,.44)
+   block(woodBench,x,.75,bz-.19,1.82,.34,.06,0,[-.18,0,0])
+   for(const lx of [-.72,.72]){
+    block(black,x+lx,.22,bz,.06,.44,.42)
+    block(black,x+lx,.58,bz-.19,.05,.46,.05,0,[-.18,0,0])
+   }
+  }
+  // Dual-compartment campus recycling bin placed near the mid-west north bay (clear of Bldg 3 canopy).
+  {
+   const bx=-half+step*1.5, bz=-w*.5-1.15
+   block(ash,bx,.46,bz,.96,.92,.44)
+   block(black,bx,.94,bz,1.0,.06,.48)
+   block(mat('BinBlue',0x2a6696,{roughness:.5}),bx-.23,.52,bz+.225,.40,.52,.02)
+   block(mat('BinGreen',0x3d7c4a,{roughness:.5}),bx+.23,.52,bz+.225,.40,.52,.02)
+  }
+  // Cast-iron drainage grates set flush along the plaza edge.
+  for(const x of [-half+2.5, -2.5, 2.5, half-2.5]){
+   block(basalt,x,.085,w*.5+.56,.58,.02,.32)
+  }
+  // Row of neatly parked campus bicycles near the west/north plaza edge (clear of walkways).
+  for(let i=0;i<4;i++){
+   bike(-half+step*1.5+1.6+i*.95, -w*.5-1.65, 1.48)
+  }
+  end()
+ }
  start('pic222','旧图书馆 · 黄砖门廊',53.57,31.41,-.83,.557,[.2,18.88,0,.7,4.102,.079])
  block(tile,0,6.316,1.637,16.427,4.043,3.325)
  block(white,0,8.48,1.523,16.71,.327,3.78)

@@ -16,7 +16,7 @@
     "test:lan": "node scripts/demo.mjs lan",
     "test:tour": "node scripts/demo.mjs tour",
     "test:mobile": "node scripts/demo.mjs mobile",
-    "test:077": "node scripts/verify077.mjs dist/MJU-Life.html verify077",
+    "test:077": "node scripts/verify077.mjs dist/MJU-Life.html verify078",
     "build:original": "node recovered-runtime/repack.mjs"
   },
   "dependencies": {
@@ -27,6 +27,6 @@
     "esbuild": "0.25.12",
     "playwright-core": "1.56.1"
   },
-  "version": "0.7.7",
+  "version": "0.7.8",
   "license": "MIT"
 }

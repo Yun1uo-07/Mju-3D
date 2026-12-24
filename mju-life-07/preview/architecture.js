@@ -44,7 +44,7 @@ export async function finishArchitecture(scene,loader,exterior,indoor,handles) {
       else if(name==='int_wall')finish(m,'dado',lit)
       else if(name.startsWith('bldg_')&&m.map)finish(m,'building',lit)
       else if(/^(ext_wall_teach|ext_wall_library|ext_wall_concert|gym_brick|hotel_white|dining_cladding|brick_piers|pier_\w+|hall_(?:bolan|xinghe|staff|yuying|lide|new|mingda|qiushi)|sand_pillar|cream_stone|limestone|sandstone)$/.test(name))finish(m,'stone',lit)
-      else if(/^(corridor_tile|granite_path|yzdm_plaza|podium_stone)$/.test(name))finish(m,'floor',lit)
+      else if(/^(corridor_tile|granite_path|yzdm_plaza|podium_stone|road_asphalt|road_sidewalk)$/.test(name))finish(m,'floor',lit)
       else if(/^(glass_teal|stair_green|window_glass)$/.test(name))finish(m,'glass',lit)
     })
   }
@@ -120,19 +120,24 @@ export function finish(m,type,lit) {
        vec2 uv=n.y>.7?archWorld.xz:vec2(n.z>.65?archWorld.x:archWorld.z,archWorld.y);
        vec2 panel=uv/vec2(1.23,.615);
        float grain=hashBay(floor(panel));
-       float darken=mix(.77,1.,smoothstep(.1,1.56,archWorld.y));
-       diffuseColor.rgb*=darken*(.965+.048*grain)*(1.-.195*joints(panel,.005));
-       diffuseColor.rgb*=.96+.04*smoothstep(0.,.20,fract((archWorld.y-.24)/3.3));
+       // Analytical contact AO at ground plinth + subtle storey drip-edge weathering.
+       float groundAO=mix(.68,1.,smoothstep(.06,1.65,archWorld.y));
+       float slabFrac=fract((archWorld.y-.24)/3.3);
+       float eaveAO=.91+.09*smoothstep(0.,.22,slabFrac)*(1.-.10*smoothstep(.88,1.,slabFrac));
+       float macro=sin(archWorld.x*.09+archWorld.z*.07)*cos(archWorld.x*.05-archWorld.z*.11);
+       diffuseColor.rgb*=groundAO*eaveAO*(.955+.052*grain+.02*macro)*(1.-.21*joints(panel,.005));
       `,
       floor:`
        vec2 pav=archWorld.xz*.025;
        float wear=sin(dot(pav,vec2(7.8,4.)))+cos(dot(pav,vec2(4.1,-15.)));
-       diffuseColor.rgb*=vec3(.97,.968,.955)*(.956+.018*wear);
+       float micro=sin(archWorld.x*.43+archWorld.z*.31)*cos(archWorld.x*.29-archWorld.z*.53);
+       float patchVar=.945+.022*wear+.016*micro;
+       diffuseColor.rgb*=vec3(.975,.97,.958)*patchVar;
        // A few metres of falloff from the wall into the covered promenade.
        vec2 local=vec2(dot(archWorld.xz,vec2(.829038,-.559193)),dot(archWorld.xz,vec2(-.559193,-.829038)));
        float lib=smoothstep(10.,17.,local.y)*(1.-smoothstep(85.,90.,local.y))*(1.-smoothstep(74.,79.,abs(local.x+10.5)));
        float gallery=(1.-smoothstep(2.2,6.6,abs(archWorld.x-333.6)))*smoothstep(199.,207.,archWorld.z)*(1.-smoothstep(246.,252.,archWorld.z));
-       diffuseColor.rgb*=1.-.205*max(lib,gallery)*(1.-smoothstep(.35,2.,archWorld.y));
+       diffuseColor.rgb*=1.-.22*max(lib,gallery)*(1.-smoothstep(.35,2.,archWorld.y));
       `,
       foyer:`
        float run=archWorld.x*.79+archWorld.z*.68;
@@ -142,24 +147,52 @@ export function finish(m,type,lit) {
        diffuseColor.rgb*=.86+.21*bay;
       `,
       glass:`
+       vec3 gn=inverseTransformDirection(normalize(vNormal),viewMatrix);
        vec3 viewDir=normalize(cameraPosition-archWorld);
+       // Subtle architectural glass ripple normal perturbation (real tempered glass isn't laser-flat).
+       float ripple=sin(archWorld.x*1.7+archWorld.z*1.3)*.022+cos(archWorld.y*2.3)*.015;
+       vec3 refl=reflect(-viewDir,normalize(gn+vec3(ripple,ripple*.6,-ripple)));
+       float fresnel=pow(1.-clamp(abs(dot(viewDir,gn)),0.,1.),3.2);
        float bay=hashBay(floor(vec2(archWorld.x*.36+archWorld.z*.38,archWorld.y/3.31)));
-       float sky=smoothstep(-.34,.35,-viewDir.y);
-       diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.78,.94,.94),vec3(.21,.34,.405),sky*.36);
-       diffuseColor.rgb*=.88+.185*bay;
-       diffuseColor.rgb+=campusNight*vec3(.83,.47,.22)*smoothstep(.60,.71,bay);
+       float skyT=smoothstep(-.18,.52,refl.y);
+       float cloud=smoothstep(.42,.75,sin(refl.x*5.2+refl.z*3.8)*.35+cos(refl.x*2.1-refl.z*6.4)*.35+.5);
+       vec3 skyRefl=mix(vec3(.20,.30,.36),mix(vec3(.44,.64,.82),vec3(.88,.91,.94),cloud*.45),skyT);
+       // Parallax interior depth behind glazing (ceiling bands & blinds).
+       float roomH=fract((archWorld.y-.24+viewDir.y*.55)/3.30);
+       float roomLit=smoothstep(.58,.78,bay);
+       vec3 interior=mix(vec3(.07,.10,.12),vec3(.22,.24,.23),smoothstep(.65,.92,roomH))
+         +vec3(.16,.13,.09)*smoothstep(.76,.93,roomH)*(.35+roomLit*.65);
+       diffuseColor.rgb=mix(interior,skyRefl,clamp(.34+.56*fresnel,.28,.90));
+       diffuseColor.rgb*=.88+.16*bay;
+       diffuseColor.rgb+=campusNight*vec3(.92,.56,.26)*smoothstep(.52,.72,bay);
       `,
       building:`
+       vec3 bn=inverseTransformDirection(normalize(vNormal),viewMatrix);
+       vec3 bView=normalize(cameraPosition-archWorld);
        vec2 win=fract(vMapUv);
        float bay=hashBay(floor(vMapUv)+floor(archWorld.xz*.011));
        float glass=smoothstep(.04,.16,diffuseColor.b-diffuseColor.r+.055);
-       float blinds=(1.-smoothstep(.06,.085,abs(win.x-.15)))*step(.57,bay);
-       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*(.66+.47*bay)+vec3(.105,.115,.11)*blinds,glass);
-       diffuseColor.rgb*=1.-.115*joints(vec2(archWorld.x+archWorld.z,archWorld.y)/vec2(1.57,.74),.003);
-       diffuseColor.rgb*=mix(.78,1.,smoothstep(.18,2.3,archWorld.y));
+       // Real Fresnel sky/cloud reflection + parallax interior room depth for all facade windows.
+       float fresnel=pow(1.-clamp(abs(dot(bView,bn)),0.,1.),2.8);
+       float wRipple=sin(archWorld.x*2.1+archWorld.y*1.7)*.024;
+       vec3 bRefl=reflect(-bView,normalize(bn+vec3(wRipple,wRipple*.5,-wRipple)));
+       float bSky=smoothstep(-.16,.48,bRefl.y);
+       float bCloud=smoothstep(.35,.78,sin(bRefl.x*4.7+bRefl.z*3.3)*.4+cos(bRefl.x*1.9-bRefl.z*5.8)*.35+.5);
+       vec3 winRefl=mix(vec3(.14,.21,.27),mix(vec3(.42,.62,.80),vec3(.86,.90,.94),bCloud*.42),bSky);
+       float parY=clamp(win.y-bView.y*.16,0.,1.);
+       float blindCut=step(parY,.32+.46*bay)*step(.45,bay);
+       float ceilGlow=smoothstep(.72,.92,parY)*(.25+.75*step(.58,bay));
+       vec3 roomCol=mix(vec3(.06,.09,.12),vec3(.24,.26,.24),blindCut*.65)+vec3(.18,.15,.11)*ceilGlow*(1.-campusNight);
+       vec3 realGlass=mix(roomCol,winRefl,clamp(.30+.58*fresnel,.26,.88))*(.84+.24*bay);
+       diffuseColor.rgb=mix(diffuseColor.rgb,realGlass,glass);
+       // Subtle facade panel joints, sill rain streaks & grounded contact AO.
+       float sillAO=1.-(1.-glass)*.12*(1.-smoothstep(0.,.14,abs(win.y-.22)));
+       float rainStreak=1.-(1.-glass)*.055*smoothstep(.55,.95,hashBay(vec2(floor(vMapUv.x*3.),1.)))*(1.-win.y);
+       diffuseColor.rgb*=sillAO*rainStreak*(1.-.13*joints(vec2(archWorld.x+archWorld.z,archWorld.y)/vec2(1.57,.74),.003));
+       diffuseColor.rgb*=mix(.69,1.,smoothstep(.10,2.25,archWorld.y));
        float plinth=1.-smoothstep(.46,.49,archWorld.y);
-       diffuseColor.rgb*=mix(vec3(1.),vec3(.72,.745,.73),plinth*(1.-glass));
-       diffuseColor.rgb*=1.-(1.-glass)*.23*(1.-smoothstep(.017,.055,abs(archWorld.y-.48)));
+       diffuseColor.rgb*=mix(vec3(1.),vec3(.70,.725,.71),plinth*(1.-glass));
+       diffuseColor.rgb*=1.-(1.-glass)*.26*(1.-smoothstep(.017,.058,abs(archWorld.y-.48)));
       `
     }
     s.fragmentShader=head+s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n'+code[type])
@@ -210,7 +243,11 @@ function addReveals(exterior){
         for(let j=0;j<floors;j++){
           const h=j*floor+floor*(margin===.034?.092:.242)
           const wh=floor*(margin===.034?.803:.586)
-          const key=Math.floor((origin.x+u.x*x)/55)+'/'+Math.floor((origin.z+u.z*x)/55)
+          const wx=origin.x+u.x*x, wz=origin.z+u.z*x, wy=origin.y+h
+          // Skip auto-generated window reveals inside the opened 04060 ground breezeway and east walkway portal.
+          if(wy<4.6&&wx>152&&wx<178&&wz>42&&wz<76)continue
+          if(wy<4.2&&wx>198&&wx<204&&wz>69&&wz<77)continue
+          const key=Math.floor(wx/55)+'/'+Math.floor(wz/55)
           if(!buckets.has(key))buckets.set(key,[])
           const rows=buckets.get(key)
           function block(t,y,d,w,r,z){

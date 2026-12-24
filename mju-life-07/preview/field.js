@@ -26,7 +26,7 @@ export async function fieldSites(views,meta,outside,loader,collisions){
     #include <opaque_fragment>`)
   }
  }
- for(const key of [...Object.keys(stations),'trackGate']){
+ for(const key of [...Object.keys(stations),'trackGate','infoLink']){
   const root=glb.getObjectByName(key)
   if(!root)throw Error('缺少照片机位 '+key)
   const box=new T.Box3().setFromObject(root)

@@ -30,6 +30,11 @@ import {createRiver} from './river.js';
 import * as T from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
+import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
+import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
+import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {readAsset, standalone} from './assets.js';
 import {buildCampusMaterialLibrary} from './pbr_materials.js';
 import {createSatelliteBasemap} from './satellite_layer.js';
@@ -52,6 +57,54 @@ const context=display.getContext('webgl2',{antialias:true,depth:true,alpha:true,
 const logDepth=!context||context.getParameter(context.DEPTH_BITS)<24
 const renderer=new T.WebGLRenderer({canvas:display,context,antialias:true,logarithmicDepthBuffer:logDepth,powerPreference:'high-performance'});
 renderer.toneMapping=T.ACESFilmicToneMapping;
+// Photorealistic post-processing: 4x MSAA HDR buffer -> restrained Bloom -> subtle filmic grade -> OutputPass.
+let composer=null, bloomPass=null, gradePass=null;
+const FilmicGradeShader={
+  uniforms:{tDiffuse:{value:null},night:{value:0}},
+  vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+  fragmentShader:`
+    uniform sampler2D tDiffuse;
+    uniform float night;
+    varying vec2 vUv;
+    float hash12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+    void main(){
+      vec4 tex=texture2D(tDiffuse,vUv);
+      vec3 c=tex.rgb;
+      // Subtle optical lens vignette (natural camera falloff).
+      vec2 d=(vUv-.5)*vec2(1.18,1.0);
+      float vig=1.-dot(d,d)*(night>.5?.22:.15);
+      c*=clamp(vig,.78,1.0);
+      // Gentle photographic split-tone: crisp cool shadows, warm sunlit highlights.
+      float luma=dot(c,vec3(.2126,.7152,.0722));
+      vec3 shadowTint=mix(vec3(.965,.985,1.025),vec3(.93,.96,1.04),night);
+      vec3 highTint=mix(vec3(1.025,1.008,.982),vec3(1.04,1.01,.96),night);
+      c*=mix(shadowTint,highTint,smoothstep(.15,.85,luma));
+      // Mild saturation lift without crushing natural stone tones.
+      c=mix(vec3(luma),c,1.055);
+      c+=(hash12(gl_FragCoord.xy)-.5)/512.;
+      gl_FragColor=vec4(max(c,0.),tex.a);
+    }`
+};
+try{
+  if(context){
+    const rt=new T.WebGLRenderTarget(innerWidth,innerHeight,{type:T.HalfFloatType,samples:4});
+    composer=new EffectComposer(renderer,rt);
+    composer.addPass(new RenderPass(scene,camera));
+    bloomPass=new UnrealBloomPass(new T.Vector2(innerWidth,innerHeight),.14,.36,.96);
+    composer.addPass(bloomPass);
+    gradePass=new ShaderPass(FilmicGradeShader);
+    composer.addPass(gradePass);
+    composer.addPass(new OutputPass());
+  }
+}catch(e){composer=null}
+function renderScene(){
+  if(composer){
+    const isNight=light?.night?1:0;
+    if(bloomPass){bloomPass.strength=isNight?.36:.13;bloomPass.threshold=isNight?.78:.96;}
+    if(gradePass)gradePass.uniforms.night.value=isNight;
+    composer.render();
+  }else renderer.render(scene,camera);
+}
 import {roomPlates} from './room-plates.js'
 const canvas=renderer.domElement;
 $('canvas-wrap').append(canvas);
@@ -77,6 +130,7 @@ function resize(){
   const ceiling=high?Math.min(Math.max(1.25,devicePixelRatio),1.8,Math.sqrt(4100000/(innerWidth*innerHeight))):Math.min(devicePixelRatio,1.55,Math.sqrt(2100000/(innerWidth*innerHeight)));
   renderer.setPixelRatio(ceiling*scale);
   renderer.setSize(innerWidth,innerHeight);
+  if(composer){composer.setPixelRatio(ceiling*scale);composer.setSize(innerWidth,innerHeight);}
   camera.aspect=innerWidth/innerHeight;
   camera.fov=normalFov=T.MathUtils.clamp(49+(.78-camera.aspect)*45,49,70);
   camera.updateProjectionMatrix();
@@ -407,7 +461,7 @@ function wire(){
   $('fullscreen').hidden=!document.fullscreenEnabled;
   $('fullscreen').onclick=()=> (document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()).catch(()=>tell('浏览器暂不支持全屏'));
   $('shot').onclick=()=>{
-    renderer.render(scene,camera);
+    renderScene();
     if(life.photo())return;
     // Capture the position at shutter time, even while riding. Keep the photo clean.
     const here=walker.active?walker.position:orbit.target;
@@ -488,7 +542,7 @@ function tick(now){
   const enclosed=walker.active&&outside.visible&&entrances.enclosed(camera);
   camera.layers.set(enclosed?4:0);
   if(!enclosed)river(camera,motion.matches?0:now);
-  renderer.render(scene,camera);
+  renderScene();
   map(camera,focus,$('chk-labels').checked&&!walker.active&&floor==='all'&&!cruise,current);
   stats();
 }
@@ -580,7 +634,7 @@ async function init() {
   })
   await renderer.compileAsync(firstUse,camera,scene)
   firstUse.clear()
-  if(new URLSearchParams(location.search).has('qa'))window.qa={cull,south,garden,entrances,architecture,life,walker,views,renderer,camera,meta,scene,light};
+  if(new URLSearchParams(location.search).has('qa'))window.qa={cull,south,garden,entrances,architecture,life,walker,views,renderer,render:renderScene,camera,meta,scene,light};
   const bookmark=location.hash.slice(1);
   if(bookmark)jump(Object.hasOwn(views,bookmark)?bookmark:'overview',true);
   else {jump('gate',true);walker.enter('gate');tell('')}

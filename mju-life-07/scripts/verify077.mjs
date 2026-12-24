@@ -29,10 +29,12 @@ try{
   ['court1',[366,38,236],[366,2,284]],
   ['court2',[360,38,120],[360,2,168]],
   ['arcade3',[265,6.5,62],[283,5.2,62]],
-  ['arcade3in',[278,1.85,50],[278,1.85,72]],
-  ['trackNorth',[441,1.94,138],[453,1.21,143.7]],
-  ['trackSouth',[441,1.94,248],[455,1.21,252.5]],
   ['trackOverview',[410,95,210],[518,1,210]],
+  ['infoFront',[155,2.2,80],[166,3.2,68]],
+  ['infoThrough',[169.5,1.85,73],[171.2,1.85,56]],
+  ['infoLinkPlaza',[212,2.1,86],[215,2.4,69]],
+  ['infoLinkWest',[216,2.2,80],[202,2.2,72]],
+  ['infoLinkInside',[203,1.85,72.6],[226,1.85,66.2]],
  ]
  for(const [id,eye,target] of shots){
   const v={name:id,spawn:[eye[0],Math.max(0.2,eye[1]-1.59),eye[2]],pin:target,eye,look:target}
@@ -44,7 +46,7 @@ try{
    c.position.set(...v.eye);c.lookAt(...v.look);c.updateMatrixWorld()
    qa.cull?.(c,true,false,true)
    qa.garden.detail(c.position,c);qa.south?.detail(c.position,c)
-   r.render(scene,c)
+   if(qa.render)qa.render();else r.render(scene,c)
    return {image:r.domElement.toDataURL('image/jpeg',.92).split(',')[1],draws:r.info.render.calls,faces:r.info.render.triangles}
   },v)
   writeFileSync('preview-pages/'+ver+'-'+id+'.jpg',Buffer.from(data.image,'base64'))
@@ -99,6 +101,15 @@ try{
   }
   go('arcade3EW-1',[272.5,.24,62.0],[283.5,.24,62.0])
 
+  // 4b. Student Service Center (04060) ground breezeway (north-south & east-west) + Bldg 3 covered walkway
+  const hm=Math.hypot(-.122,.993)
+  const hall=(u,v,y=.15)=>[164+(u*.993-v*.122)/hm,y,70.27+(u*.122+v*.993)/hm]
+  go('infoNS-East',hall(5.8,5.5,.15),hall(5.8,-12.5,.15))
+  go('infoNS-West',hall(0.0,5.5,.15),hall(0.0,-28.5,.15))
+  go('infoEW-Portico',hall(-12.5,-1.2,.15),hall(12.5,-1.2,.15))
+  go('infoLinkWalk',[202.2,.22,72.85],[227.5,.24,67.75])
+  go('infoLinkCross',[212.5,.10,75.2],[214.0,.10,64.8])
+
   // 5. Full teaching building regression (aisles, clock bridges, 7 stair cores, all doors)
   for(const [i,a,b] of [['1A',[348,.24,260.64],[387,.24,260.54]],['1B',[341,.24,308.13],[386,.24,307.91]],['2A',[328,.24,144.1],[378,.24,143.75]],['2B',[346,.24,191.38],[386,.24,191.1]],['3A',[235,.24,38.46],[320,.24,37.85]],['3B',[292,.24,85.42],[324,.24,85.19]]]){
    for(let l=0;l<6;l++){
@@ -137,7 +148,7 @@ try{
  })
 
  console.log('meta:',JSON.stringify(report.metaSummary))
- for(const t of ['gate','barrier','court','arcade','stairs','aisle','clock','door']){
+ for(const t of ['gate','barrier','court','arcade','info','stairs','aisle','clock','door']){
   const a=report.routes.filter(r=>r.id.startsWith(t)),bad=a.filter(r=>!r.ok)
   console.log(t,a.length,'bad:',bad.length,bad.slice(0,5).map(r=>[r.id,r.delta,r.end]))
  }

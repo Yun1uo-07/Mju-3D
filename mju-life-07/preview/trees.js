@@ -72,10 +72,58 @@ export function broadleafGeometry(style){
   return {wood:mergeGeometries(wood),leaves:mergeGeometries(twigs),core:mergeGeometries(lobes)};
 }
 
+export function farCanopyGeometry(style){
+  // Replace faceted low-poly octahedron balls with crossed foliage cards using
+  // soft spherical normals so distant groves read as organic leafy crowns.
+  const random=seededRandom(710+style), cards=[];
+  const up=new T.Vector3(0,1,0), v=new T.Vector3(), center=new T.Vector3(0,style?7.9:7.2,0);
+  const clusters=style?5:4;
+  for(let c=0;c<clusters;c++){
+    const a=c*2.39996+random()*.6, r=c===0?0:(style?1.6:1.95)*(.8+random()*.35);
+    const cx=Math.cos(a)*r, cz=Math.sin(a)*r, cy=(c===0?(style?8.8:8.2):(style?6.8:6.3)+random()*1.3);
+    const rad=(c===0?3.4:2.55)+random()*.65;
+    for(let k=0;k<4;k++){
+      const ang=(k/4)*Math.PI+random()*.35;
+      const card=new T.PlaneGeometry(rad*1.45,rad*1.28);
+      card.rotateX((random()-.5)*.45);
+      card.rotateY(ang);
+      card.translate(cx+(random()-.5)*.35,cy+(random()-.5)*.35,cz+(random()-.5)*.35);
+      const pos=card.attributes.position, norm=card.attributes.normal, col=[];
+      for(let j=0;j<pos.count;j++){
+        v.fromBufferAttribute(pos,j).sub(center).normalize();
+        v.y+=.52;v.normalize();
+        norm.setXYZ(j,v.x,v.y,v.z);
+        const h=T.MathUtils.clamp((pos.getY(j)-3.6)/6.4,0,1);
+        const s=.64+.36*h;
+        col.push(s*.94,s,s*.88);
+      }
+      card.setAttribute('color',new T.Float32BufferAttribute(col,3));
+      cards.push(card);
+    }
+  }
+  return mergeGeometries(cards);
+}
+
+export function addFoliageSSS(mat){
+  mat.customProgramCacheKey=()=>'foliage-sss-v1';
+  mat.onBeforeCompile=s=>{
+    s.vertexShader='varying vec3 vLeafWorld;\n'+s.vertexShader.replace('#include <project_vertex>',
+      '#include <project_vertex>\n#ifdef USE_INSTANCING\n vLeafWorld=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;\n#else\n vLeafWorld=(modelMatrix*vec4(transformed,1.)).xyz;\n#endif');
+    s.fragmentShader='varying vec3 vLeafWorld;\n'+s.fragmentShader.replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+      vec3 leafView=normalize(cameraPosition-vLeafWorld);
+      vec3 sunApprox=normalize(vec3(.48,.86,.42));
+      float backLit=pow(clamp(dot(-leafView,sunApprox),0.,1.),3.0);
+      float rimLift=smoothstep(4.2,10.5,vLeafWorld.y);
+      reflectedLight.directDiffuse+=diffuseColor.rgb*vec3(.34,.42,.12)*(backLit*.55+.08*rimLift);
+    `);
+  };
+  return mat;
+}
+
 export function twigMaterial(){
   const map=leaves(seededRandom(8529));
-  return new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.37,
-    alphaToCoverage:true,vertexColors:true});
+  return addFoliageSSS(new T.MeshLambertMaterial({map,side:T.DoubleSide,alphaTest:.37,
+    alphaToCoverage:true,vertexColors:true}));
 }
 
 // A compact list of nearby crowns is updated only after moving several metres.

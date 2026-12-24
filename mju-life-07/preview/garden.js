@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {broadleafGeometry,twigMaterial,localBatches} from './trees.js';
+import {broadleafGeometry,farCanopyGeometry,addFoliageSSS,twigMaterial,localBatches} from './trees.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 function seeded() {
@@ -78,6 +78,7 @@ export function plantGarden(scene, points, grovePoints, lamps, bark, boardwalk=[
   scene.add(garden);
   points=points.concat([[359,413,1.06,4],[367,414,.93,4],[377,413,1.13,4],[384,410,1,4]])
    .filter(([x,z])=>!(x>231&&x<255&&z>-193&&z<-179&&Math.abs(x-243)<8))
+   .filter(([x,z])=>Math.hypot(x-176.6,z-58.72)>2.5)
   const local=localBatches();
   const avenue=[], hardwood=[], pines=[], shrubs=[], trunks=[], shadows=[], flowers=[];
   for (const [x,z,k,type] of points) {
@@ -162,20 +163,19 @@ export function plantGarden(scene, points, grovePoints, lamps, bark, boardwalk=[
   const painted=trunks.filter((_,i)=>points[i][3]===5);
   if(painted.length)batch(new T.CylinderGeometry(.252,.294,1.39,8).translate(0,.695,0),
     new T.MeshStandardMaterial({color:0xc8c7bc,roughness:.89}),painted,null,"lime");
-  const foliage=new T.MeshLambertMaterial({vertexColors:true,map:canopyTexture(),alphaTest:.48,alphaToCoverage:true});
-  // Far lobes are small enough to be opaque. Keep the perforated layer
-  // and detailed leaves for eye-level views only.
-  const farFoliage=new T.MeshLambertMaterial({vertexColors:true,color:0xced8c4})
+  const foliage=addFoliageSSS(new T.MeshLambertMaterial({vertexColors:true,map:canopyTexture(),alphaTest:.44,alphaToCoverage:true}));
+  // Far trees use crossed leafy alpha-tested cards instead of faceted octahedron balls.
+  const farFoliage=addFoliageSSS(new T.MeshLambertMaterial({vertexColors:true,map:canopyTexture(),side:T.DoubleSide,alphaTest:.38,alphaToCoverage:true,color:0xe2ebd5}));
   const twig=twigMaterial();
   for(const [style,items] of [hardwood,avenue].entries()){
     const tree=broadleafGeometry(style);
     const dense=batch(tree.core,foliage,items,[0x4f7733,0x477e3b,0x5b8a34,0x346444,0x416432,0x658834]);
-    const small=crown(seeded(),false,false).scale(.91,.94,.91)
-    local.add(dense,items,104,small,farFoliage)
+    const small=farCanopyGeometry(style);
+    local.add(dense,items,148,small,farFoliage)
     const branches=batch(tree.wood,trunk,items);
     const tips=batch(tree.leaves,twig,items,[0x98ba6b,0xaede83,0x73994d,0x87bc67,0x96ac73,0xa2bb58]);
-    local.add(branches,items,61);
-    local.add(tips,items,76);
+    local.add(branches,items,108);
+    local.add(tips,items,156);
   }
   local.add(batch(crown(random,true,false).scale(.84,1,.84),foliage,pines,[0x315e49,0x3e6545,0x416844]),pines,490);
   // Drooping sprays and a tapering tip break up the silhouette of conifers.
@@ -237,9 +237,9 @@ export function plantGarden(scene, points, grovePoints, lamps, bark, boardwalk=[
     groves.add(m);m.name='岸边乔木';m.castShadow=radius<=97
     local.add(m,distant,radius,lod,material===foliage?farFoliage:material)
   }
-  const low=crown(seeded(),false,false).scale(1.18,.99,1.18)
-  edgeBatch(edge.core,foliage,[0x4c733d,0x58804a,0x5a7946,0x3e652e,0x6a894a],120,low)
-  edgeBatch(edge.leaves,twig,[0x9db877,0x8aca6d,0x87b863,0x86ae6b],85)
+  const low=farCanopyGeometry(0).scale(1.12,1.0,1.12)
+  edgeBatch(edge.core,foliage,[0x4c733d,0x58804a,0x5a7946,0x3e652e,0x6a894a],140,low)
+  edgeBatch(edge.leaves,twig,[0x9db877,0x8aca6d,0x87b863,0x86ae6b],148)
   const stem=new T.CylinderGeometry(.09,.29,6.6,6,1,true).translate(0,3.18,0)
   edgeBatch(mergeGeometries([stem,edge.wood]),trunk,null,84,stem)
   const groundShade=batch(new T.PlaneGeometry(10,10).rotateX(-Math.PI/2),

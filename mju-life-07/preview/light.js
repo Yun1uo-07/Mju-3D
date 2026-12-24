@@ -2,9 +2,9 @@ import stations from './stations.json';
 import * as T from 'three';
 
 const presets = {
-  day:    {sky:0x568dc4, horizon:0xd9e6ed, light:0xfff0d9, sun:[0.48,0.86,0.42], power:2.79, ambient:1.32, exposure:1.01, glow:0},
-  sunset: {sky:0x798eca, horizon:0xffcea1, light:0xffab5f, sun:[-0.92,0.32,0.35], power:3.25, ambient:1.14, exposure:0.97, glow:0.42},
-  night:  {sky:0x0a1330, horizon:0x263753, light:0x9bbfff, sun:[0.3,0.66,-0.83], power:0.70, ambient:0.65, exposure:1.04, glow:1.5},
+  day:    {sky:0x3c76b8, horizon:0xdce8f0, light:0xfff2dc, sun:[0.48,0.84,0.44], power:3.12, ambient:1.06, exposure:1.00, glow:0},
+  sunset: {sky:0x5b76b8, horizon:0xffc38e, light:0xffa452, sun:[-0.92,0.28,0.36], power:3.45, ambient:0.95, exposure:0.96, glow:0.46},
+  night:  {sky:0x081028, horizon:0x1e2e4a, light:0x95b8f2, sun:[0.3,0.66,-0.83], power:0.68, ambient:0.58, exposure:1.04, glow:1.55},
 };
 
 export function lightCampus(scene, renderer, handles, meta) {
@@ -31,16 +31,47 @@ export function lightCampus(scene, renderer, handles, meta) {
         f=f*f*(3.-2.*f);
         return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
       }
+      float fbm(vec2 p) {
+        float a=0., w=.52;
+        mat2 rot=mat2(.8,-.6,.6,.8);
+        for(int i=0;i<5;i++){
+          a+=noise(p)*w;
+          p=rot*p*2.04+vec2(17.3,9.2);
+          w*=.5;
+        }
+        return a;
+      }
       void main(){
         vec3 d=normalize(v);
         float y=max(.0,d.y);
-        vec2 p=d.xz/(y+.06)*vec2(1.65,2.6);
-        float clouds=noise(p)*.57+noise(p*2.25)*.26+noise(p*5.45)*.12+noise(p*12.)*.05;
-        vec3 c=mix(horizon,sky,smoothstep(-.02,.55,y));
-        c=mix(c,horizon*1.26,smoothstep(.49,.73,clouds)*smoothstep(.0,.16,y)*.84);
+        // Physically inspired Rayleigh + Mie sky gradient.
+        float rayleigh=pow(1.-y,2.35);
+        vec3 c=mix(sky,horizon,smoothstep(0.,1.,rayleigh*.88+.08));
+        // Subtle atmospheric haze band right at the horizon.
+        float haze=exp(-y*11.5);
+        c=mix(c,horizon*vec3(1.03,1.02,.99),haze*.58);
+        // Sun Mie halo and crisp solar disc.
         float s=max(dot(d,sun),0.);
-        c+=horizon*(.32*pow(s,24.)+2.3*pow(s,1700.));
+        float mie=pow(s,8.)*.16+pow(s,48.)*.34+2.6*pow(s,1600.);
+        vec3 sunTint=mix(vec3(1.,.96,.88),horizon*1.25,.35);
+        c+=sunTint*mie;
+        // Two-layer volumetric-shaded clouds with sunlit silver rims & cool undersides.
+        vec2 p=d.xz/(y+.13)*vec2(1.25,1.85);
+        float dens=fbm(p);
+        float densSun=fbm(p+sun.xz*.18);
+        float cloudMask=smoothstep(.47,.74,dens)*smoothstep(.02,.20,y);
+        float lit=clamp((dens-densSun)*2.4+.62,0.,1.);
+        vec3 cloudDark=mix(sky*.68,horizon*.82,.65);
+        vec3 cloudBright=mix(horizon*1.12,vec3(1.06,1.04,1.0),.55)+sunTint*pow(s,12.)*.35;
+        vec3 cloudCol=mix(cloudDark,cloudBright,lit);
+        c=mix(c,cloudCol,cloudMask*.84);
+        // High wispy cirrus streaks.
+        float cirrus=smoothstep(.61,.84,fbm(d.xz/(y+.22)*vec2(3.6,1.1)))*smoothstep(.08,.35,y);
+        c=mix(c,cloudBright*.98,cirrus*.28);
+        // Micro-dither eliminates 8-bit sky banding.
+        c+=(hash(gl_FragCoord.xy)-.5)/255.;
         gl_FragColor=vec4(c,1.);
+        #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }`,
   });
@@ -50,7 +81,8 @@ export function lightCampus(scene, renderer, handles, meta) {
   const hemi=new T.HemisphereLight();
   const sun=new T.DirectionalLight();
   sun.castShadow=true;
-  sun.shadow.mapSize.setScalar(innerWidth<700?1536:2048);
+  sun.shadow.mapSize.setScalar(innerWidth<700?1536:3072);
+  sun.shadow.radius=2.4;
   Object.assign(sun.shadow.camera,{near:5,far:2950});
   sun.shadow.bias=-0.00024;
   sun.shadow.normalBias=0.1;
@@ -83,7 +115,7 @@ export function lightCampus(scene, renderer, handles, meta) {
   let span=0, last=new T.Vector3(), preset;
   function set(name) {
     preset=name;
-    scene.environmentIntensity=name==='day'?.31:name==='sunset'?.18:.047;
+    scene.environmentIntensity=name==='day'?.58:name==='sunset'?.34:.075;
     const v=presets[name];
     skyMat.uniforms.sky.value.setHex(v.sky);
     skyMat.uniforms.horizon.value.setHex(v.horizon);
@@ -128,7 +160,7 @@ export function lightCampus(scene, renderer, handles, meta) {
     if(walking&&Math.abs(focus.x-344.65)<6&&Math.abs(focus.z-314.12)<4&&focus.y<3.39){
       lobbyLight.position.set(345.89,3.06,314.14);lobbyLight.intensity=22
     }
-    scene.fog.density=(preset==='day'?0.000395:0.00055) * T.MathUtils.clamp(740/(camera.position.y+490),0.13,1.07);
+    scene.fog.density=(preset==='day'?0.000285:0.00046) * T.MathUtils.clamp(740/(camera.position.y+490),0.12,1.02);
     const range=camera.position.distanceTo(focus);
     const radius=walking?44:range<100?84:range<255?175:range<520?430:range<890?770:1250;
     if (span===radius && last.distanceTo(focus)<span*0.18) return;
