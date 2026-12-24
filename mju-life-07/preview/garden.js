@@ -78,7 +78,7 @@ export function plantGarden(scene, points, grovePoints, lamps, bark, boardwalk=[
   scene.add(garden);
   points=points.concat([[359,413,1.06,4],[367,414,.93,4],[377,413,1.13,4],[384,410,1,4]])
    .filter(([x,z])=>!(x>231&&x<255&&z>-193&&z<-179&&Math.abs(x-243)<8))
-   .filter(([x,z])=>Math.hypot(x-176.6,z-58.72)>2.5)
+   .filter(([x,z])=>Math.hypot(x-176.6,z-58.72)>2.5 && Math.hypot(x-183.55,z-77.17)>2.5 && Math.hypot(x-187.37,z-63.0)>3.5 && Math.hypot(x-85.04,z-67.74)>3.5)
   const local=localBatches();
   const avenue=[], hardwood=[], pines=[], shrubs=[], trunks=[], shadows=[], flowers=[];
   for (const [x,z,k,type] of points) {

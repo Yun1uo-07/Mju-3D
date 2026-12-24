@@ -12,6 +12,8 @@ export async function finishArchitecture(scene,loader,exterior,indoor,handles) {
   const detail=[],seen=new Set(),lit={value:0}
   group.children.forEach(o=>{
     const mid=o.name.slice(1,6)
+    // Legacy 18m 04060 facade/relief overlays are fully superseded by the rebuilt 04060 complex in field.glb.
+    if(mid==='04060'||o.name.includes('04060')){o.visible=false;return}
     const bounds=new T.Box3().setFromObject(o)
     detail.push({o,mid,bounds,range:o.name.endsWith('_Relief')?112:153})
     o.traverse(p=>{
@@ -244,9 +246,8 @@ function addReveals(exterior){
           const h=j*floor+floor*(margin===.034?.092:.242)
           const wh=floor*(margin===.034?.803:.586)
           const wx=origin.x+u.x*x, wz=origin.z+u.z*x, wy=origin.y+h
-          // Skip auto-generated window reveals inside the opened 04060 ground breezeway and east walkway portal.
-          if(wy<4.6&&wx>152&&wx<178&&wz>42&&wz<76)continue
-          if(wy<4.2&&wx>198&&wx<204&&wz>69&&wz<77)continue
+          // Skip auto-generated window reveals on the rebuilt 04060 complex (handled in field.glb).
+          if(wx>75&&wx<204&&wz>17&&wz<83)continue
           const key=Math.floor(wx/55)+'/'+Math.floor(wz/55)
           if(!buckets.has(key))buckets.set(key,[])
           const rows=buckets.get(key)

@@ -32,9 +32,9 @@ try{
   ['trackOverview',[410,95,210],[518,1,210]],
   ['infoFront',[155,2.2,80],[166,3.2,68]],
   ['infoThrough',[169.5,1.85,73],[171.2,1.85,56]],
-  ['infoLinkPlaza',[206,2.8,92],[214,4.2,76]],
-  ['infoLinkWest',[220,2.6,88],[202,4.4,77]],
-  ['infoLinkInside',[201,2.2,77.1],[225,2.2,75.1]],
+  ['infoLinkPlaza',[148,5.0,104],[150,6.5,64]],
+  ['infoLinkWest',[205,28,112],[165,8,62]],
+  ['infoLinkInside',[196,2.2,72.2],[226,2.2,68.2]],
  ]
  for(const [id,eye,target] of shots){
   const v={name:id,spawn:[eye[0],Math.max(0.2,eye[1]-1.59),eye[2]],pin:target,eye,look:target}
@@ -101,14 +101,13 @@ try{
   }
   go('arcade3EW-1',[272.5,.24,62.0],[283.5,.24,62.0])
 
-  // 4b. Student Service Center (04060) ground breezeway (north-south & east-west) + Bldg 3 covered walkway
-  const hm=Math.hypot(-.122,.993)
-  const hall=(u,v,y=.15)=>[164+(u*.993-v*.122)/hm,y,70.27+(u*.122+v*.993)/hm]
-  go('infoNS-East',hall(5.8,5.5,.15),hall(5.8,-12.5,.15))
-  go('infoNS-West',hall(0.0,5.5,.15),hall(0.0,-28.5,.15))
-  go('infoEW-Portico',hall(-12.5,-1.2,.15),hall(12.5,-1.2,.15))
-  go('infoLinkWalk',[201.4,.66,77.33],[223.2,.66,75.48])
-  go('infoLinkCross',[215.3,.14,82.0],[214.8,.14,70.5])
+  // 4b. Student Service Center (04060) full curved outer colonnade + breezeway + Bldg 3 west entrance link
+  go('infoArcW',[84.0,.66,77.3],[106.4,.66,70.2])
+  go('infoArcM',[106.4,.66,70.2],[163.5,.66,67.0])
+  go('infoArcE',[163.5,.66,67.0],[195.2,.66,72.3])
+  go('infoBreezeway',[160.5,.16,74.5],[160.5,.16,59.5])
+  go('infoLinkToBldg3',[195.2,.66,72.3],[227.6,.24,68.1])
+  go('infoLinkCross',[212.5,.16,77.5],[212.0,.16,63.5])
 
   // 5. Full teaching building regression (aisles, clock bridges, 7 stair cores, all doors)
   for(const [i,a,b] of [['1A',[348,.24,260.64],[387,.24,260.54]],['1B',[341,.24,308.13],[386,.24,307.91]],['2A',[328,.24,144.1],[378,.24,143.75]],['2B',[346,.24,191.38],[386,.24,191.1]],['3A',[235,.24,38.46],[320,.24,37.85]],['3B',[292,.24,85.42],[324,.24,85.19]]]){

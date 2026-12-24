@@ -335,183 +335,338 @@ export function secondSurvey(h){
    }
  }
  end()
- start('pic221','师生综合服务中心 · 架空穿堂',164,70.27,-.122,.993,[-9.728,9.42,2.12,-1.16,3.652,.036])
- // Main front colonnade floor (y top = 0.66m) and full north-south breezeway deck.
- block(pave,0,.389,-1.35,18.1,.542,6.8)
- // East-half through floor (-4.75 to -8.4) and west-half deep breezeway (-4.75 to -24.8).
- block(pave,0,.389,-6.6,18.1,.542,4.2)
- block(pave,-2.6,.389,-16.7,12.9,.542,16.4)
- // Upper 2F colonnade soffit (8.54m, tucked behind the stone arches at z=1.35) and breezeway ceiling slab (4.48m).
- block(dark,0,8.54,-1.65,18.21,.2,5.5)
- block(dark,0,4.52,-6.6,18.2,.18,4.4)
- block(dark,-2.6,4.52,-16.7,13.0,.18,16.4)
- // Side walls only on upper 2F (y=4.55..8.55), keeping ground floor open east-west too.
- for(const side of [-1,1])block(shell,9.02*side,6.55,-1.981,.31,4.05,4.857)
- // Timber/slate ceiling slats under front portico (stopping cleanly behind arch spandrels) and breezeway.
- for(let i=-11;i<=8;i++)block(ash,0,8.431,-1.18+i*.249,17.84,.06,.086)
- for(let z=-5.0;z>=-8.3;z-=.55)block(ash,0,4.41,z,17.8,.05,.09)
- for(let z=-9.0;z>=-24.4;z-=.7)block(ash,-2.6,4.41,z,12.6,.05,.09)
- // Recessed linear ceiling lights through the ground breezeway.
- for(const z of [-6.6,-11.5,-16.5,-21.5]){
-   const w=z>-9?14:9.6, cx=z>-9?0:-2.6
-   for(const s of [-1,1]){
-     block(black,cx+s*w*.28,4.39,z,3.4,.05,.18)
-     block(lit,cx+s*w*.28,4.355,z,3.25,.035,.13)
-   }
- }
- // Upper-floor (2F) glass curtain wall and lintel beam above the open ground breezeway.
- for(const x of [-6,0,6]){
-   block(white,x,4.531,-3.71,5.982,.446,.794)
-   block(ash,x,4.28,-3.746,5.95,.12,.314)
-   for(const i of [-1,1]){
-    block(white,x+i*2.713,6.55,-3.958,.475,3.95,.819)
-    block(cold,x+i*1.27,8.377,-1.447,1.15,.07,.137)
-   }
- }
- for(let i=-1;i<=1;i++){
-   arch(6*i,2.24,4.991,7.93,.861,9.33,.89,shell)
-   // Upper 2F curtain wall only (starts at y=4.62), leaving ground floor completely open!
-   windowWall(i*6,4.62,-4.109,5.075,3.88,6,false,black)
- }
- // Four grand front portico piers + structural breezeway columns along the through passage.
- for(let i=-1.5;i<=1.5;i++){
-  block(shell,i*6,4.876,1.424,1.045,8.93,1.761)
-  block(rough,i*6,.618,1.39,1.335,.613,1.913)
-  // Mid-line piers supporting the 2F beam (cleanly spaced 6m apart for wide walkthrough).
-  block(shell,i*6,2.56,-4.02,.62,3.88,.62)
-  block(rough,i*6,.78,-4.02,.72,.28,.72)
- }
- // Rear breezeway columns along the north exit and west deep wing.
- for(const x of [-8.7,-3.0,3.2,8.7]){
-  block(shell,x,2.56,-8.35,.56,3.88,.56)
-  block(rough,x,.78,-8.35,.66,.28,.66)
- }
- for(const z of [-13.6,-19.0,-24.4]){
-  for(const x of [-8.7,-3.0,3.2]){
-   block(shell,x,2.56,z,.54,3.88,.54)
-   block(rough,x,.78,z,.64,.28,.64)
-  }
- }
- // South main steps, east/west gentle access steps, and north breezeway exit steps.
- stairs(0,2.037,18,4,.131,.385,.136)
- // North exit stairs (east bay at z=-8.7, west deep bay at z=-24.9) facing -Z.
- for(let s=0;s<4;s++){
-   const h=.136+(4-s)*.131
-   block(grey,6.0,h*.5,-8.72-s*.385,5.8,h,.39)
-   block(grey,-2.6,h*.5,-24.92-s*.385,12.6,h,.39)
- }
- // East/West side transition steps on the open portico flanks so walking sideways is smooth.
- for(const side of [-1,1]){
-   for(let s=0;s<4;s++){
-     const h=.136+(4-s)*.131
-     block(grey,side*(9.24+s*.385),h*.5,-1.2,0.39,h,5.6)
-   }
- }
- end()
-
- // Inner-plaza monumental two-storey stone arched colonnade gallery (IMG_4680 style)
- // bridging 04060 (师生综合服务中心) southeast inner corner to 04003 (教学楼3#) southwest plaza edge.
+ // ============================================================================
+ // 04060 (师生综合服务中心) — 1:1 aerial & IMG_4680 reconstruction:
+ //   1) Continuous ~110m 2-storey flat-roofed white arched colonnade along the entire curved south plaza edge
+ //   2) Recessed central 3-storey maroon hip-roofed main hall with high clerestory window band
+ //   3) Northeast L-shaped 2-storey white arched colonnade wing
+ //   4) Monumental square east gatehouse pavilion with maroon hipped pyramidal roof & 4-way ground arches
+ //   5) 5-bay 2-storey white arched colonnade bridge linking east gatehouse directly into 04003 west entrance
+ // ============================================================================
  {
-  const ax=200.60,az=77.40,bx=224.10,bz=75.40
-  const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz)
-  const ux=dx/L,uz=dz/L // local +X along gallery from 04060 -> 04003; local +Z faces south toward inner plaza
-  start('infoLink','师生综合服务中心 · 三号楼广场内侧拱券连廊',(ax+bx)*.5,(az+bz)*.5,-uz,ux)
-  const half=L*.5, bays=4, step=L/bays
-  const frontZ=2.45, backZ=-2.45, deckTop=.66, eaveTop=8.88
-  const grooveMat=mat('StoneGroove',0x7a766c,{roughness:.88})
-  const trimStone=mat('ArchTrimStone',0xf3efe4,{roughness:.76})
+  const grooveMat=mat('StoneGroove',0x7c786e,{roughness:.88})
+  const trimStone=mat('ArchTrimStone',0xf5f2e9,{roughness:.74})
+  const maroonRoof=mat('ServiceMaroonRoof',0x7d2d37,{roughness:.64,metalness:.06})
+  const ridgeCap=mat('ServiceRidge',0xd2ccc0,{roughness:.76})
 
-  // Continuous elevated granite colonnade floor (y top = 0.66m, flush with 04060 portico)
-  // extending cleanly from rear edge (z=-2.90) to front grand stairs threshold (z=+3.32) with zero gap.
-  block(pave,0,deckTop*.5,.21,L+1.4,deckTop,6.22)
-  for(const s of [-1,1])block(red,0,deckTop+.005,s*1.55,L+.8,.01,.26)
+  // Helper: 4-slope pitched hip roof built from a clean tapered frustum geometry (local XZ centered at cx,cz)
+  function hipRoof(cx,yBase,cz,w,d,h,rotY=0){
+   const rLen=Math.max(.35,Math.abs(w-d)*0.82)
+   const rw=w>=d?rLen*.5:.18, rd=d>w?rLen*.5:.18
+   const hw=w*.5, hd=d*.5
+   const v=[
+    -hw,0,-hd,  hw,0,-hd,  hw,0,hd,  -hw,0,hd,
+    -rw,h,-rd,  rw,h,-rd,  rw,h,rd,  -rw,h,rd
+   ]
+   const idx=[
+    0,5,1, 0,4,5,  1,6,2, 1,5,6,  2,7,3, 2,6,7,  3,4,0, 3,7,4,
+    4,6,5, 4,7,6
+   ]
+   const g=new T.BufferGeometry()
+   g.setAttribute('position',new T.Float32BufferAttribute(v,3))
+   g.setIndex(idx)
+   const ng=g.toNonIndexed()
+   ng.computeVertexNormals()
+   // Deep recessed eave soffit shadow lip beneath the pitched overhang
+   block(ash,cx,yBase-.09,cz,w-.15,.18,d-.15,0,[0,rotY,0])
+   add(maroonRoof,ng,cx,yBase,cz,[0,rotY,0])
+   // Ridge cap
+   block(ridgeCap,cx,yBase+h+.07,cz,w>=d?rLen+.35:.26,.14,d>w?rLen+.35:.26,0,[0,rotY,0])
+  }
 
-  // Continuous upper flat roof slab + dark soffit + crisp architectural slatted aluminium ceiling.
-  block(shell,0,eaveTop+.18,0,L+1.6,.46,6.85)
-  block(trimStone,0,eaveTop+.44,0,L+1.82,.16,7.15)
-  block(shell,0,eaveTop+.72,frontZ+.65,L+1.6,.44,.34)
-  block(shell,0,eaveTop+.72,backZ-.65,L+1.6,.44,.34)
-  block(dark,0,8.32,0,L+1.0,.16,5.2)
-  for(let i=-9;i<=9;i++)block(ash,0,8.20,i*.25,L+.6,.065,.09)
+  // Helper: reusable IMG_4680 monumental 2-storey white stone arched colonnade segment
+  // Places a segment between world (ax,az) -> (bx,bz). Local +Z faces outward (right-hand normal = (-uz, ux)).
+  function buildArcadeSegment(ax,az,bx,bz,bays,opts={}){
+   const dx=bx-ax, dz=bz-az, L=Math.hypot(dx,dz)
+   const ux=dx/L, uz=dz/L, nx=-uz, nz=ux
+   const mx=(ax+bx)*.5, mz=(az+bz)*.5
+   const half=L*.5, step=L/bays
+   const deckTop=.66, eaveTop=8.85, frontZ=opts.frontZ??2.65, backZ=opts.backZ??-2.65
+   const wDeck=(frontZ-backZ)+1.45
+   // Transform helper from local (lx, ly, lz) into current group space via nested Three.Group
+   const seg=new T.Group()
+   seg.position.set(mx,0,mz)
+   seg.rotation.y=Math.atan2(nx,nz)
+   // Local helpers writing directly into seg so every geometry matches secondSurvey's exact materials
+   const put=(m,geo,x,y,z,rot)=>{
+    const o=new T.Mesh(geo,m)
+    o.position.set(x,y,z)
+    if(rot)o.rotation.set(...rot)
+    seg.add(o)
+   }
+   const box=(m,x,y,z,w,h,d,rot)=>put(m,new T.BoxGeometry(w,h,d),x,y,z,rot)
+   const segArch=(x,z,w,spring,rise,top,d,m)=>{
+    const sh=new T.Shape()
+    sh.moveTo(-w/2,top);sh.lineTo(-w/2,spring)
+    sh.quadraticCurveTo(0,spring+2*rise,w/2,spring)
+    sh.lineTo(w/2,top);sh.closePath()
+    put(m,new T.ExtrudeGeometry(sh,{curveSegments:20,depth:d,bevelEnabled:false}),x,0,z-d)
+   }
 
-  // Recessed warm linear ceiling lights along the gallery spine.
-  for(let i=0;i<bays;i++){
-   const cx=-half+(i+.5)*step
+   // Continuous elevated granite walkway deck (y top = 0.66m) extending cleanly to stair line
+   const frontEdge=opts.frontStairs?frontZ+.86:frontZ+.55
+   const rearEdge=backZ-.55
+   box(pave,0,deckTop*.5,(frontEdge+rearEdge)*.5,L+1.35,deckTop,frontEdge-rearEdge)
+   for(const s of [-1,1])box(red,0,deckTop+.005,s*1.52,L+.7,.01,.24)
+
+   // Continuous flat white roof slab, double cornice overhang, crisp parapet & dark slatted soffit
+   const roofW=(frontZ-backZ)+2.1
+   box(shell,0,eaveTop+.18,0,L+1.45,.46,roofW)
+   box(trimStone,0,eaveTop+.46,0,L+1.72,.16,roofW+.36)
+   box(trimStone,0,eaveTop+.76,frontZ+.82,L+1.5,.46,.32)
+   box(trimStone,0,eaveTop+.76,backZ-.82,L+1.5,.46,.32)
+   box(dark,0,8.30,0,L+.8,.16,frontZ-backZ+.4)
+   for(let z=backZ+.2;z<=frontZ-.2;z+=.28)box(ash,0,8.18,z,L+.5,.06,.09)
+
+   // Recessed warm LED strips along gallery ceiling
+   for(let i=0;i<bays;i++){
+    const cx=-half+(i+.5)*step
+    for(const s of [-1,1]){
+     box(black,cx,8.14,s*.95,2.1,.05,.18)
+     box(lit,cx,8.105,s*.95,1.95,.032,.12)
+    }
+   }
+
+   // Rusticated stone piers with horizontal block cladding joints (IMG_4680)
+   const iStart=opts.skipStartPier?1:0
+   const iEnd=opts.skipEndPier?bays-1:bays
+   for(let i=iStart;i<=iEnd;i++){
+    const x=-half+i*step
+    // Front (+Z plaza-facing) monumental rusticated pier
+    box(rough,x,.48,frontZ,1.18,.96,1.56)
+    box(trimStone,x,1.00,frontZ,1.22,.10,1.60)
+    box(shell,x,4.88,frontZ,.96,7.68,1.38)
+    for(let j=0;j<11;j++)box(grooveMat,x,1.44+j*.62,frontZ,.99,.034,1.41)
+    box(trimStone,x,8.64,frontZ,1.12,.16,1.50)
+
+    // Rear (-Z) structural pier
+    if(!opts.solidBack){
+     box(rough,x,.48,backZ,1.00,.96,1.16)
+     box(shell,x,4.88,backZ,.84,7.68,1.00)
+     for(let j=0;j<11;j++)box(grooveMat,x,1.44+j*.62,backZ,.87,.032,1.03)
+     box(trimStone,x,8.64,backZ,.96,.16,1.12)
+    }
+   }
+
+   // Segmental stone arches + raised architrave moldings on every bay
+   for(let i=0;i<bays;i++){
+    const cx=-half+(i+.5)*step
+    const span=step-.92
+    const spring=6.02, rise=.84, top=8.65
+    // Front stone arch spandrel & raised curved architrave
+    segArch(cx,frontZ+.48,span,spring,rise,top,.96,shell)
+    const segs=16
+    for(let k=0;k<segs;k++){
+     const t0=k/segs, t1=(k+1)/segs
+     const x0=(t0-.5)*span, x1=(t1-.5)*span
+     const y0=spring+4*rise*t0*(1-t0), y1=spring+4*rise*t1*(1-t1)
+     const xm=(x0+x1)*.5, ym=(y0+y1)*.5
+     box(trimStone,cx+xm,ym+.08,frontZ+.55,Math.hypot(x1-x0,y1-y0)+.04,.19,.14,[0,0,Math.atan2(y1-y0,x1-x0)])
+    }
+    box(grooveMat,cx,8.24,frontZ+.50,step,.04,.08)
+    box(trimStone,cx,8.74,frontZ+.58,step+.04,.16,.24)
+
+    // Rear facade treatment: open arches, 2F glazed gallery, or recessed building wall with breezeway bays
+    const isBreezeway=opts.breezewayBays?.includes(i)
+    if(!opts.solidBack){
+     segArch(cx,backZ+.42,span+.10,6.12,.72,top,.84,shell)
+     if(opts.upperGlass || (opts.backedBays?.includes(i) && !isBreezeway)){
+      // Thick stone 2F floor beam + 2F vertical mullions/windows (IMG_4680 depth)
+      box(shell,cx,4.42,backZ+.05,span+.40,.58,1.02)
+      box(trimStone,cx,4.74,backZ+.16,span+.22,.14,.76)
+      for(let wj=0;wj<4;wj++){
+       const wx=cx-span*.46+(wj+.5)*(span*.92)/4
+       box(glass,wx,6.42,backZ+.04,(span*.92)/4-.06,3.15,.08)
+      }
+      for(let wj=0;wj<=4;wj++)box(black,cx-span*.46+wj*(span*.92)/4,6.42,backZ+.09,.08,3.26,.10)
+      for(const wy of [4.84,6.92,8.02])box(black,cx,wy,backZ+.09,span*.94,.08,.10)
+     }
+     if(opts.backedBays?.includes(i) && !isBreezeway){
+      // Ground-floor recessed glazed doors & stone mullion piers behind the colonnade (matching IMG_4680)
+      box(glass,cx,2.52,backZ-.08,span*.88,3.62,.08)
+      for(const s of [-1,0,1])box(black,cx+s*span*.29,2.52,backZ-.02,.08,3.70,.12)
+      box(black,cx,3.78,backZ-.02,span*.90,.09,.12)
+     }
+    }
+   }
+
+   // Full-length 4-step granite grand stairs on the plaza side (+Z)
+   if(opts.frontStairs){
+    for(let s=0;s<4;s++){
+     const h=.136+(4-s)*.131, d=frontEdge+(s+.5)*.39
+     box(grey,0,h*.5,d,L+.8,h,.40)
+     box(seal,0,h-.038,d+.195,L+.8,.016,.014)
+    }
+   }
+   // Optional rear exit steps at breezeway/crossing bays (-Z)
+   if(opts.rearStepsAt){
+    for(const [rx,rw] of opts.rearStepsAt){
+     for(let s=0;s<4;s++){
+      const h=.136+(4-s)*.131
+      box(grey,rx,h*.5,rearEdge-(s+.5)*.39,rw,h,.40)
+     }
+    }
+   }
+   // Optional gentle end-of-walkway transition stairs (for connecting to grade / 04003 entrance y=0.24m)
+   if(opts.endStairsEast){
+    for(let s=0;s<4;s++){
+     const h=.136+(4-s)*.131
+     box(grey,half+.68+(s+.5)*.39,h*.5,0,.40,h,wDeck-.6)
+    }
+   }
+   if(opts.endStairsWest){
+    for(let s=0;s<4;s++){
+     const h=.136+(4-s)*.131
+     box(grey,-half-.68-(s+.5)*.39,h*.5,0,.40,h,wDeck-.6)
+    }
+   }
+   return seg
+  }
+
+  // Group 1: pic221 — Entire 04060 Student Service Center complex (curved colonnade + 3F maroon main hall + NE wing + east gatehouse)
+  start('pic221','师生综合服务中心 · 弧形拱廊与红顶主楼',0,0,0,1,[164,88,164,66,5.2,-.04])
+  // Override station camera cleanly onto the central portico vista
+  stations.pic221.eye=[162,4.2,92];stations.pic221.look=[152,6.2,64]
+  stations.pic221.spawn=[162,0.2,86];stations.pic221.pin=[152,5.5,64]
+
+  // A. Continuous ~110m curved south plaza-facing 2-storey white arched colonnade (West -> Center -> East-Center)
+  // West curved wing (x=82 -> 106, 4 bays, open both sides, flat white roof)
+  const segW=buildArcadeSegment(82.4,77.8,106.4,70.2,4,{frontStairs:true,endStairsWest:true,upperGlass:false})
+  // Central curved hall front (x=106.4 -> 163.5, 10 bays: bays 0..7 backed by main hall, bays 8..9 open breezeway!)
+  const segM=buildArcadeSegment(106.4,70.2,163.5,67.0,10,{
+   frontStairs:true,skipStartPier:true,
+   backedBays:[0,1,2,3,4,5,6,7],
+   breezewayBays:[8,9],
+   rearStepsAt:[[20.5,11.5]]
+  })
+  // East-center curved link (x=163.5 -> 190.2, 5 bays: bay 0 continues open breezeway, all bays open-backed flat white roof)
+  const segE=buildArcadeSegment(163.5,67.0,190.2,71.6,5,{
+   frontStairs:true,skipStartPier:true,skipEndPier:true,
+   rearStepsAt:[[-8.0,9.5]]
+  })
+  // Northeast L-shaped 2-storey white arched colonnade wing (matches right-rear white wing in aerial screenshot)
+  const segNE1=buildArcadeSegment(167.2,63.2,168.4,36.6,5,{frontZ:2.4,backZ:-2.4,frontStairs:false})
+  const segNE2=buildArcadeSegment(168.4,36.6,156.6,20.8,3,{frontZ:2.4,backZ:-2.4,skipStartPier:true,endStairsEast:true})
+  function mountSeg(seg){
+   seg.updateMatrixWorld(true)
+   for(const child of [...seg.children]){
+    child.updateMatrixWorld(true)
+    const g=child.geometry.clone()
+    g.applyMatrix4(child.matrixWorld)
+    add(child.material,g,0,0,0)
+   }
+  }
+  mountSeg(segW);mountSeg(segM);mountSeg(segE);mountSeg(segNE1);mountSeg(segNE2)
+
+  // Seamless corner plinth & roof fill patches at the curve bends (rotated to align cleanly with wing angles)
+  for(const [bx,bz,ry] of [[106.4,70.2,.18],[163.5,67.0,-.05],[168.4,36.6,-.35]]){
+   block(pave,bx,.33,bz,6.4,.66,6.4,0,[0,ry,0])
+   block(shell,bx,9.03,bz,6.9,.46,6.9,0,[0,ry,0])
+   block(trimStone,bx,9.31,bz,7.1,.16,7.1,0,[0,ry,0])
+  }
+
+  // B. Central 3-storey Maroon-Roofed Main Hall directly behind segM (x=101..155, z=47.5..64.0)
+  {
+   const hx=129.5, hz=55.8, hw=54.0, hd=16.0, rotY=.055
+   const hall=new T.Group()
+   hall.position.set(hx,0,hz)
+   hall.rotation.y=rotY
+   const hput=(m,geo,x,y,z,rot)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);if(rot)o.rotation.set(...rot);hall.add(o)}
+   const hbox=(m,x,y,z,w,h,d,rot)=>hput(m,new T.BoxGeometry(w,h,d),x,y,z,rot)
+   // Ground plinth & 1F-2F main body (y=0..8.85m)
+   hbox(rough,0,.33,0,hw+.4,.66,hd+.4)
+   hbox(shell,0,4.75,0,hw,8.20,hd)
+   // North & side 1F/2F office windows
+   for(let i=-6;i<=6;i++){
+    const wx=i*3.9
+    for(const wy of [2.55,6.45]){
+     hbox(glass,wx,wy,-hd*.5-.04,2.55,2.35,.08)
+     hbox(black,wx,wy,-hd*.5-.07,2.62,.08,.10)
+     hbox(trimStone,wx,wy-1.22,-hd*.5-.10,2.75,.12,.22)
+    }
+   }
+   // 3F White Clerestory Upper Band (y=8.85..11.85m) rising proudly above the flat white colonnade!
+   hbox(shell,0,10.35,0,hw-.6,3.05,hd-.8)
+   hbox(trimStone,0,8.98,0,hw+.2,.24,hd+.2)
+   hbox(trimStone,0,11.92,0,hw+.55,.28,hd+.55)
+   // Signature row of evenly spaced clerestory square windows along south & north faces (exact match to video!)
+   for(let i=-7;i<=7;i++){
+    const wx=i*3.35
+    for(const s of [-1,1]){
+     hbox(glass,wx,10.42,s*(hd*.5-.36),2.05,1.42,.10)
+     hbox(black,wx,10.42,s*(hd*.5-.32),.07,1.46,.12)
+     hbox(trimStone,wx,9.66,s*(hd*.5-.30),2.22,.12,.22)
+    }
+   }
    for(const s of [-1,1]){
-    block(black,cx,8.16,s*1.05,2.4,.05,.18)
-    block(lit,cx,8.125,s*1.05,2.24,.032,.12)
+    for(const wz of [-4.2,0,4.2])hbox(glass,s*(hw*.5-.26),10.42,wz,.10,1.42,2.2)
    }
+   mountSeg(hall)
+   // Signature Maroon 4-slope pitched hip roof (y=12.02..15.45m)
+   hipRoof(hx,12.02,hz,hw+1.3,hd+1.3,3.45,rotY)
   }
 
-  // Front (inner-plaza side, +Z) & Rear (-Z) rusticated ashlar piers with horizontal stone joints (IMG_4680).
-  for(let i=0;i<=bays;i++){
-   const x=-half+i*step
-   // Plaza-facing monumental piers (1.06m x 1.56m)
-   block(rough,x,.48,frontZ,1.28,.96,1.74)
-   block(trimStone,x,1.00,frontZ,1.32,.10,1.78)
-   block(shell,x,4.90,frontZ,1.06,7.72,1.56)
-   // Rusticated horizontal cladding joint lines every ~0.62m up the pier face.
-   for(let j=0;j<11;j++){
-    const jy=1.45+j*.62
-    block(grooveMat,x,jy,frontZ,1.09,.036,1.59)
+  // C. Monumental East Square Gatehouse Pavilion with Maroon Pyramidal Roof (center = 195.2, 72.3)
+  {
+   const gx=195.2, gz=72.3, gs=10.2, rotY=-.13
+   const gate=new T.Group()
+   gate.position.set(gx,0,gz)
+   gate.rotation.y=rotY
+   const gput=(m,geo,x,y,z,rot)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);if(rot)o.rotation.set(...rot);gate.add(o)}
+   const gbox=(m,x,y,z,w,h,d,rot)=>gput(m,new T.BoxGeometry(w,h,d),x,y,z,rot)
+   const gArch=(x,z,w,spring,rise,top,d,rotY0)=>{
+    const sh=new T.Shape()
+    sh.moveTo(-w/2,top);sh.lineTo(-w/2,spring)
+    sh.quadraticCurveTo(0,spring+2*rise,w/2,spring)
+    sh.lineTo(w/2,top);sh.closePath()
+    const g=new T.ExtrudeGeometry(sh,{curveSegments:20,depth:d,bevelEnabled:false})
+    g.translate(0,0,-d*.5)
+    gput(shell,g,x,0,z,[0,rotY0,0])
    }
-   block(trimStone,x,8.64,frontZ,1.22,.16,1.68)
-
-   // Rear structural piers (open ground floor; supports recessed 2F window gallery wall)
-   block(rough,x,.48,backZ,1.06,.96,1.24)
-   block(shell,x,4.90,backZ,.88,7.72,1.08)
-   for(let j=0;j<11;j++){
-    const jy=1.45+j*.62
-    block(grooveMat,x,jy,backZ,.91,.032,1.11)
+   // Continuous granite floor deck (y=0.66m) + 4-way ground steps on south & north faces
+   gbox(pave,0,.33,0,gs+1.2,.66,gs+1.2)
+   for(const s of [-1,1]){
+    for(let k=0;k<4;k++){
+     const h=.136+(4-k)*.131
+     gbox(grey,0,h*.5,s*(gs*.5+.6+(k+.5)*.39),gs-.8,h,.40)
+    }
    }
-   block(trimStone,x,8.64,backZ,1.02,.16,1.20)
-  }
-
-  // Segmental stone arches with raised architrave moldings on every plaza-facing bay (IMG_4680).
-  for(let i=0;i<bays;i++){
-   const cx=-half+(i+.5)*step
-   const span=step-1.02
-   const spring=6.05, rise=.88, top=8.66
-   // Main front stone arch spandrel
-   arch(cx,frontZ+.54,span,spring,rise,top,1.08,shell)
-   // Raised stone architrave curve framing the arch opening
-   const segs=18
-   for(let k=0;k<segs;k++){
-    const t0=k/segs, t1=(k+1)/segs, tm=(t0+t1)*.5
-    const x0=(t0-.5)*span, x1=(t1-.5)*span
-    const y0=spring+4*rise*t0*(1-t0), y1=spring+4*rise*t1*(1-t1)
-    const xm=(x0+x1)*.5, ym=(y0+y1)*.5
-    const segLen=Math.hypot(x1-x0,y1-y0)+.04
-    const ang=Math.atan2(y1-y0,x1-x0)
-    block(trimStone,cx+xm,ym+.08,frontZ+.61,segLen,.20,.14,0,[0,0,ang])
+   // Four massive rusticated corner piers (4-way open ground portal!)
+   const off=gs*.5-.75
+   for(const sx of [-1,1])for(const sz of [-1,1]){
+    gbox(rough,sx*off,.48,sz*off,1.72,.96,1.72)
+    gbox(trimStone,sx*off,1.00,sz*off,1.76,.10,1.76)
+    gbox(shell,sx*off,4.90,sz*off,1.46,7.72,1.46)
+    for(let j=0;j<11;j++)gbox(grooveMat,sx*off,1.44+j*.62,sz*off,1.49,.036,1.49)
+    gbox(trimStone,sx*off,8.66,sz*off,1.62,.16,1.62)
    }
-   // Rear arch spandrel & recessed 2F glazed gallery wall (ground floor remains wide open)
-   arch(cx,backZ+.44,span+.14,6.15,.72,top,.88,shell)
-   block(shell,cx,4.38,backZ+.05,span+.48,.62,1.12)
-   block(trimStone,cx,4.72,backZ+.16,span+.28,.16,.84)
-   block(ash,cx,4.04,backZ+.05,span+.18,.08,.62)
-   windowWall(cx,4.78,backZ+.05,span-.16,3.36,4,false,black)
-   // Subtle exterior cornice groove bands across the upper frieze
-   block(grooveMat,cx,8.24,frontZ+.56,step,.04,.08)
-   block(trimStone,cx,8.74,frontZ+.64,step+.04,.16,.24)
+   // Four-sided monumental stone arches (East/West link colonnades, South/North open portal!)
+   const span=gs-2.9
+   for(const [ax,az,ry] of [[0,off,0],[0,-off,0],[off,0,Math.PI/2],[-off,0,Math.PI/2]]){
+    gArch(ax,az,span,6.05,.86,8.72,1.26,ry)
+   }
+   // Dark slatted ceiling inside gatehouse + warm downlights
+   gbox(dark,0,8.30,0,gs-1.2,.18,gs-1.2)
+   for(let z=-3.6;z<=3.6;z+=.32)gbox(ash,0,8.18,z,gs-1.6,.06,.09)
+   for(const lx of [-2.0,2.0])gbox(lit,lx,8.10,0,2.2,.04,.24)
+   // Upper pavilion attic storey (y=8.72..10.68m) with wrap-around row of small clerestory windows
+   gbox(shell,0,9.72,0,gs-.2,1.96,gs-.2)
+   gbox(trimStone,0,8.82,0,gs+.55,.22,gs+.55)
+   gbox(trimStone,0,10.72,0,gs+.80,.28,gs+.80)
+   for(let k=-2;k<=2;k++){
+    const u=k*1.32
+    for(const s of [-1,1]){
+     gbox(glass,u,9.76,s*(gs*.5-.06),.82,.82,.10)
+     gbox(glass,s*(gs*.5-.06),9.76,u,.10,.82,.82)
+    }
+   }
+   mountSeg(gate)
+   // Signature Maroon Pyramidal Hip Roof atop East Gatehouse (exact match to bottom-right of video screenshot!)
+   hipRoof(gx,10.82,gz,gs+1.2,gs+1.2,3.15,rotY)
   }
 
-  // Plaza-side full-width 4-step granite grand stairs facing +Z (inner plaza), flush with pave edge (z=+3.32).
-  stairs(0,3.32,L+1.2,4,.131,.39,.136)
-
-  // Rear central 2-bay exit steps facing -Z (north lawn), flush with rear pave edge (z=-2.90).
-  for(let s=0;s<4;s++){
-   const h=.136+(4-s)*.131
-   block(grey,0,h*.5,-2.90-(s+.5)*.39,step*2-.9,h,.40)
-  }
-  // Smooth east end step transition toward 04003 entrance apron (west end joins 04060 seamlessly).
-  for(let s=0;s<4;s++){
-   const h=.136+(4-s)*.131
-   block(grey,half+.70+(s+.5)*.39,h*.5,0,.40,h,4.6)
-  }
-  // Plaza lamp posts outside the steps echoing the foreground column lamp in IMG_4680.
-  for(const lx of [-half+step, half-step]){
-   const lz=frontZ+2.65
+  // Plaza column lamps along the curved forecourt (IMG_4680)
+  for(const [lx,lz] of [[118,76.8],[146,74.2],[174,75.2],[195,81.2]]){
    block(rough,lx,.18,lz,.36,.36,.36)
    rod(trimStone,[lx,.36,lz],[lx,4.25,lz],.12,.085)
    block(trimStone,lx,4.35,lz,.28,.16,.28)
@@ -519,6 +674,37 @@ export function secondSurvey(h){
    block(ash,lx,4.90,lz,.30,.10,.30)
   }
   end()
+
+  // Group 2: infoLink — 5-Bay 2-Storey White Flat-Roofed Arched Colonnade Bridge
+  // connecting East Gatehouse (200.2, 71.7) directly & seamlessly into Teaching Bldg 3 West Entrance (227.4, 68.1)!
+  {
+   start('infoLink','师生综合服务中心 · 三号楼五跨拱券连廊',0,0,0,1)
+   const linkSeg=buildArcadeSegment(200.2,71.7,225.2,68.4,5,{
+    frontStairs:true,skipStartPier:true,skipEndPier:true,upperGlass:false,
+    rearStepsAt:[[0,10.2]],
+    endStairsEast:true
+   })
+   mountSeg(linkSeg)
+   // Seamless covered porch threshold wrapping right up to 04003 west entrance (228.01, 67.93)
+   // leaving the full 3.4m doorway wide open with zero blocking piers!
+   const [ex,ez]=[226.7,68.2]
+   const ang=Math.atan2(68.4-71.7,225.2-200.2)
+   const join=new T.Group()
+   join.position.set(ex,0,ez)
+   join.rotation.y=-ang
+   const jbox=(m,x,y,z,w,h,d)=>{const o=new T.Mesh(new T.BoxGeometry(w,h,d),m);o.position.set(x,y,z);join.add(o)}
+   // Flat white roof canopy bridging the last 2.8m straight into Teaching Bldg 3 facade
+   jbox(shell,0,9.03,0,3.8,.46,7.4)
+   jbox(trimStone,0,9.31,0,4.0,.16,7.7)
+   jbox(dark,0,8.30,0,3.6,.16,5.8)
+   // Flanking tie piers neatly outside the 3.4m doorway (at z = +-2.75m)
+   for(const s of [-1,1]){
+    jbox(rough,1.1,.42,s*2.75,.92,.84,1.05)
+    jbox(shell,1.1,4.88,s*2.75,.78,7.68,.92)
+   }
+   mountSeg(join)
+   end()
+  }
  }
  start('pic222','旧图书馆 · 黄砖门廊',53.57,31.41,-.83,.557,[.2,18.88,0,.7,4.102,.079])
  block(tile,0,6.316,1.637,16.427,4.043,3.325)

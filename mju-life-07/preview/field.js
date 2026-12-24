@@ -51,7 +51,7 @@ export async function fieldSites(views,meta,outside,loader,collisions){
  }
  return (point,quality,night)=>{
   late.value=night?1:0
-  for(const {box,root}of sites)root.visible=box.distanceToPoint(point)<(quality?240:125)
+  for(const {box,root}of sites)root.visible=(root.name==='pic221'||root.name==='infoLink')?true:box.distanceToPoint(point)<(quality?240:125)
   for(const m of lights){
    if(m.name.startsWith('ShelfPack')){
     m.emissive.copy(m.color);m.emissiveIntensity=night?.56:.18;continue
