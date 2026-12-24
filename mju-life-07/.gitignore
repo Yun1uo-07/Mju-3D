@@ -1,0 +1,11 @@
+runtime/
+refs/
+node_modules/
+dist/
+preview-pages/
+check/
+output/*
+!output/scans/
+blender/*.blend
+blender/*.blend1
+实拍清单.html

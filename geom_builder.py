@@ -924,8 +924,19 @@ def add_room_furniture(
             # Blackboard mounted slightly behind podium
             ba = to_xy(u_min - 0.55, -1.75)
             bb = to_xy(u_min - 0.55, 1.75)
-            add_box(mesh_builder, "blackboard_green", ba, bb, 0.08, y_floor + 1.05, y_floor + 2.25)
-            count += 2
+            # A podium can clear the aperture while the end of the board covers it.
+            # Offset the board only if both ends still lie inside the actual room.
+            count += 1
+            for shift in (0.0, -.88, .88, -1.62, 1.62):
+                ba = to_xy(u_min - 0.55, -1.75+shift)
+                bb = to_xy(u_min - 0.55, 1.75+shift)
+                board = LineString([ba,bb])
+                if door_xy is not None and board.distance(Point(door_xy))<1.16:
+                    continue
+                if room_poly.covers(board):
+                    add_box(mesh_builder, "blackboard_green", ba, bb, 0.08, y_floor + 1.05, y_floor + 2.25)
+                    count += 1
+                    break
 
         # Rows of student desks (2-seat tables + bench/chairs)
         u_cur = u_min + 2.1

@@ -1,0 +1,32 @@
+{
+  "name": "mju-life-07",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "build:sites": "node scripts/field-model.mjs",
+    "build:viewer": "node scripts/turntable.mjs",
+    "test:character": "node scripts/character-check.mjs",
+    "test:field": "node scripts/photo-check.mjs release",
+    "room": "node room.cjs --lan --open",
+    "test": "node scripts/demo.mjs play",
+    "test:halls": "node scripts/lobbies.mjs",
+    "test:levels": "node scripts/levels.mjs",
+    "test:routes": "node scripts/waterfront.mjs",
+    "test:lan": "node scripts/demo.mjs lan",
+    "test:tour": "node scripts/demo.mjs tour",
+    "test:mobile": "node scripts/demo.mjs mobile",
+    "test:077": "node scripts/verify077.mjs dist/MJU-Life.html verify077",
+    "build:original": "node recovered-runtime/repack.mjs"
+  },
+  "dependencies": {
+    "lucide": "0.511.0",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.56.1"
+  },
+  "version": "0.7.7",
+  "license": "MIT"
+}

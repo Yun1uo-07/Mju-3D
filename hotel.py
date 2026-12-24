@@ -119,19 +119,35 @@ def exterior(mesh,floors):
         block('hotel_wood',i*.71-.12,i*.71+.12,4.55,9.21,6.25,6.56)
     add_pitched_hip_roof(mesh,world(box(.34,-4.42,8.45,4.42)),6.57,'hip_charcoal','hotel_wood',.65,.34,1.42)
     block('bronze',-2.86,2.86,4.38,.34,7.95,8.17)
-    for s in (-2.25,2.25):
-        block('brass',s-.035,s+.035,7.8,.09,3.05,5.2)
-        for k,r in enumerate([.36,.54,.61,.64,.61,.54,.36]):
-            add_extruded_polygon(mesh,Point(at(s,7.8)).buffer(r,quad_segs=6),
-                                 3.54+k*.159,3.70+k*.159,'lantern_red','lantern_red',
-                                 'lantern_red',include_bottom=True)
-        for h in [3.48,4.62]:
-            block('brass',s-.26,s+.26,7.8,.52,h,h+.08)
+    # In the 07:33 front view, the ends of the tile eave rise above the
+    # portico. The fascia and exposed rafters follow the same curve.
+    for i in range(-34, 34):
+        s = (i+.5)*.16
+        bend = (abs(s)/5.44)**6
+        y = 6.36+1.23*bend
+        block('hotel_wood',s-.08,s+.08,8.29,1.39,y-.39,y)
+        block('hip_charcoal',s-.08,s+.08,8.62,1.56,y,y+.27)
+        block('bronze',s-.08,s+.08,9.39,.08,y+.14,y+.22)
+        if i % 2 == 0:
+            block('hotel_wood',s-.067,s+.067,8.49,1.51,y-.45,y-.29)
+    for side in (-1,1):
+        for j in range(4):
+            a = side*3.74
+            block('hotel_wood',a-.45-.18*j,a+.45+.18*j,7.9,.88+.26*j,5.2+j*.22,5.44+j*.22)
+    for i in range(-4,5):
+        a=i*.43
+        block('brass',a-.021,a+.021,1.01,.071,3.7,4.14)
     # Approach island and two curved paths to the porte-cochère.
     lawn=[(11,0),(15,7),(22,8.2),(30,5),(37,3.4),(42,3.3)]
     shape=Polygon([at(s,d) for d,s in lawn]+[at(-s,d) for d,s in lawn[:0:-1]])
     add_flat_polygon(mesh,'green_lawn',shape,.166,uv_scale=.09)
     add_flat_polygon(mesh,'cream_stone',world(box(9.36,-2.1,42,2.1)),.19,uv_scale=.22)
+    # Flush basin on the entrance island. The jet is non-solid, in avenue.js.
+    add_flat_polygon(mesh,'waterline',world(box(16.32,-2.98,18.48,-.82)),.207)
+    add_flat_polygon(mesh,'pool',world(box(16.46,-2.84,18.34,-.96)),.218)
+
+    for i in range(-9,10):
+        block('waterline',i*1.61-.39,i*1.61+.39,53,.76,.126,.155)
     for side in (-1,1):
         path=LineString([at(side*(s+1.65),d) for d,s in lawn])
         add_flat_polygon(mesh,'granite_path',path.buffer(1.52),.177,uv_scale=.22)

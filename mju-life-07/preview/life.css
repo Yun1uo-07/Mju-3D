@@ -1,0 +1,51 @@
+.life-top,#interact {display:none}
+.walking:not(.clean,.walk-tools) .life-top {position:fixed;display:flex;gap:7px;top:var(--gap);left:calc(var(--gap) + 50px);z-index:6}
+.life-top button,#interact {height:41px;gap:8px;padding:0 14px;color:#faf8ef;background:rgba(11,36,35,.83);border-radius:13px;box-shadow:0 4px 18px #091b2225;backdrop-filter:blur(16px);font-size:14px;font-weight:500}
+#book svg,#collected,#crowd {color:#a9ead7}
+#collected,#crowd {font-size:12px;font-variant-numeric:tabular-nums}
+#crowd:empty{display:none}
+.walking:not(.clean,.walk-tools) #interact:not([hidden]) {position:fixed;display:flex;left:50%;transform:translateX(-50%);bottom:5.8vh;z-index:7;height:45px;padding:0 19px 0 12px;background:#102b2cee;border-radius:26px;box-shadow:0 4px 24px #071d2652,inset 0 0 0 1px #ffffff30}
+#interact kbd {display:inline-grid;place-items:center;min-width:26px;height:25px;margin:0;font:600 14px system-ui;background:#fde9bb;color:#223a33;border-radius:9px}
+#diary {margin:auto;padding:0;width:min(440px,93vw);max-height:91dvh;overflow:auto;overscroll-behavior:contain;color:#213e3b;background:#f8f8f1;border:none;border-radius:24px;box-shadow:0 30px 90px #051e2938;text-align:left}
+#diary::backdrop {background:#0b223b44;backdrop-filter:blur(5px)}
+#diary article {position:relative;padding:27px}
+#diary h2{margin:6px 0 20px;font:700 24px/1.4 "Microsoft YaHei",sans-serif;letter-spacing:.04em}
+#diary em {font:500 14px system-ui;color:#39826c;margin-left:14px}
+#diary small {font:600 11px system-ui;letter-spacing:.15em;color:#64897d}
+#diary p{font-size:16px;line-height:1.8;margin:15px 0 20px}
+#diary button {border:0;color:#21443f;background:#e7efe9;border-radius:12px;min-height:39px;font-size:14px;padding:5px 9px}
+#diary #close-life{position:absolute;right:16px;top:16px;width:34px;min-height:34px;font:24px/1 Arial;border-radius:50%}
+#diary .go,#diary button.chosen,#diary button:hover {background:#14695d;color:#fff}
+#diary .go {height:45px;width:100%}
+.cards,.memories{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#diary .cards button {flex-direction:column;gap:5px;color:#264641;background:white;min-height:73px;box-shadow:0 2px 4px #233c3410;border:1px solid #e4ebe6}
+.cards b {color:#849c90;font:italic 600 14px Georgia}
+#diary .cards button.stamped,#diary .cards button:hover {background:#d2ebdf;border-color:#c9e3d6}
+.cards .stamped b{color:#067159}
+.lightstrip,.shortcuts {margin-top:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.shortcuts{margin-top:6px}
+#diary .tip {color:#57706d;line-height:1.85;font-size:13px;margin:18px 0 0}
+.memories{grid-template-columns:repeat(2,1fr)}
+.memories figure{margin:0;border-radius:12px;background:#fff;overflow:hidden}
+.memories img{display:block;width:100%}
+.memories figcaption{padding:10px;font-size:13px}
+.mates{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:12px}
+.walking #hud-bottom {top:calc(var(--gap) + 51px);max-width:85vw}
+@media(max-width:690px){
+ .life-top button {padding:0 9px;gap:4px;font-size:12px}
+ .life-top #crowd:not(:empty){display:block;position:absolute;top:45px;left:0;padding:5px 10px;border-radius:8px;background:#122e30ce}
+ .walking:not(.clean,.walk-tools) #interact:not([hidden]) {bottom:calc(var(--dock) + 126px);font-size:13px;height:39px}
+ #diary article{padding:19px}
+ #diary button{padding:4px;font-size:12px}
+ .walking #btn-walk {padding:0 9px;font-size:12px}
+ .walking #hud-bottom:not(:empty){display:flex;top:calc(var(--gap) + 82px)}
+}
+@media(max-width:370px){#book svg,.walking #btn-walk svg{display:none}.life-top button{padding:0 7px}}
+@media(max-height:500px) and (min-width:550px){.walking:not(.clean,.walk-tools) #interact:not([hidden]){bottom:18px}}
+
+#diary p.pair {margin:10px 0 0;color:#167666;font-size:13px}
+@media(max-height:700px){#diary p.tip{margin-top:9px;font-size:12px}}
+
+.lightstrip{grid-template-columns:repeat(3,minmax(0,1fr)) 1.18fr 1.34fr}
+#diary .lightstrip button{padding:5px 1px;white-space:nowrap}
+@media(max-width:380px){#diary .lightstrip button{font-size:11px}}

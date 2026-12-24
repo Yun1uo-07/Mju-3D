@@ -9,6 +9,7 @@ from shapely.affinity import rotate
 from shapely.ops import unary_union
 from geom_builder import add_box, add_flat_polygon, add_extruded_polygon, iter_polygons
 from campus_details import lib_point
+from teaching import FIELD_ASPHALT
 
 
 def xz_line(points):
@@ -22,7 +23,7 @@ def lib_box(x0,v0,x1,v1):
 # Road 1B is present in walk.json but absent from roadArea. It passes through
 # the neck between the clock tower and 1B and joins the athletics field road.
 CLOCK_ROAD = xz_line([(307,319),(315,322),(326,324),(339,325.4),(351,325.4),
-                      (367,324.9),(377,324.6),(399,326.3),(414,326.2),(446,324)])
+                      (367,324.9),(377,324.6),(399,326.3),(414,326.2),(444.1,324)])
 TOWER_CUT = box(373.7,-329.55,380,-318.23)
 INNER_ARC = xz_line([(200,78),(222,87),(240,98),(258,111),(273,126),
                      (287,144),(298,164),(306,183),(312,203),(315,222),
@@ -32,9 +33,7 @@ STONE_ZONE = INNER_ARC.buffer(16.5,cap_style=2).union(
     Polygon([(180,-77),(219,-78),(265,-135),(290,-192),(298,-259),
              (269,-330),(260,-365),(195,-315),(163,-244),(160,-152)]))
 LIB_STREET = lib_box(-123,-6.8,114,14)
-# Use roadArea instead of duplicating the inaccurate parallel centreline.
-SURFACE_ONLY = unary_union([LIB_STREET, INNER_ARC.buffer(13.7),
-                            lib_box(-19,13,10,76), STONE_ZONE])
+
 LIB_HALL = lib_box(-22.08,18.5,1.04,74.4)
 LINKS = {
     "04001": xz_line([(332,204.3),(333.6,216.4),(334.6,229.4),(334.5,241),(334.3,248.4)]),
@@ -80,11 +79,15 @@ def road_surfaces(mesh, roads):
         stripes.append(LineString([(p.x+dy*9,p.y-dx*9),(p.x-dy*9,p.y+dx*9)]).buffer(.37))
     add_flat_polygon(mesh,"red_pavers",unary_union(stripes).intersection(stone),.151,uv_scale=.32)
     add_flat_polygon(mesh,"cream_stone",stone.boundary.buffer(.15).intersection(stone),.154)
-    edge=CLOCK_ROAD.buffer(4.45,cap_style=2).difference(lane)
+    # Round the two inside corners at 1B and stop the sidewalk before the turn.
+    mouth=lane.union(FIELD_ASPHALT)
+    fillet=mouth.buffer(2.4).buffer(-2.4).difference(mouth).intersection(box(432,-334,444,-314))
+    road=road.union(fillet)
+    edge=CLOCK_ROAD.buffer(4.45,cap_style=2).difference(lane).difference(FIELD_ASPHALT.buffer(.35)).difference(fillet)
     add_flat_polygon(mesh,"granite_path",edge.difference(stone),.139,uv_scale=.25)
     for s in (-1,1):
         line=CLOCK_ROAD.offset_curve(s*2.8)
-        add_flat_polygon(mesh,"road_marking",line.buffer(.052),.145)
+        add_flat_polygon(mesh,"road_marking",line.buffer(.052).difference(FIELD_ASPHALT.buffer(2.3)),.145)
     return road,stone.union(edge)
 
 

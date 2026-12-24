@@ -1,0 +1,563 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="description" content="Mju-3D 非官方校园漫游。沿南门走进闽江大学，探索图书馆、教学楼和青芝河。">
+  <title>闽大同游 · 教学区精修版</title>
+  <link rel="icon" href="data:,">
+  <style>* { box-sizing:border-box }
+:root { --green:#116b60; --ink:#193d3b; --gap:22px; --paper:rgba(255,255,255,.96); --shadow:0 4px 18px #112e3426,0 1px 3px #112e3412 }
+html,body { margin:0; width:100%; height:100%; overflow:hidden; color:var(--ink); font:14px/1.55 "Microsoft YaHei UI","PingFang SC",sans-serif; background:#cde5ed }
+button,input,select { font:inherit; color:inherit; border:0; background:none }
+button { cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; padding:0; white-space:nowrap; transition:background .16s, color .16s }
+button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible { outline:3px solid #fea54b; outline-offset:2px }
+button:hover { background:#e1f1eb; color:#106c5e }
+[hidden],body.clean>*:not(main) { display:none!important }
+i { display:inline-flex; font-style:normal }
+.lucide { width:20px; height:20px; stroke-width:1.9; flex-shrink:0 }
+.glass { background:var(--paper); box-shadow:var(--shadow); border:1px solid #ffffffa8; border-radius:16px; backdrop-filter:blur(14px) }
+.square { height:46px; width:46px; border-radius:14px }
+.solid,button.active { color:white; background:var(--green) }
+.solid:hover, button.active:hover { background:#0a584f; color:#fff }
+main, #loading,#labels { position:fixed; inset:0 }
+main canvas { display:block; touch-action:none; outline:none }
+#loading { display:grid; place-content:center; justify-items:center; gap:16px; z-index:20; background:#e6f1eb }
+.spinner { width:35px; height:35px; border:3px solid #116b6022; border-top-color:var(--green); border-radius:50%; animation:spin .85s linear infinite }
+@keyframes spin { to {transform:rotate(1turn)} }
+header,aside,nav,#btn-walk,#tools,#minimap { position:fixed; display:flex; align-items:center }
+header,aside { top:var(--gap); z-index:5; gap:12px }
+header { left:var(--gap); z-index:6 }
+.brand { gap:11px; padding:10px 17px 10px 11px; font:700 21px/1.15 STKaiti,KaiTi,serif; letter-spacing:3px; text-align:left }
+.brand small { display:block; font:600 8px/1.1 Arial,sans-serif; letter-spacing:.72px; margin-top:5px; color:var(--green) }
+.finder { position:relative; width:min(306px,28vw) }
+.input-wrap { display:flex; align-items:center; gap:12px; padding:0 10px 0 17px; height:50px; color:#597470 }
+.input-wrap:focus-within { box-shadow:var(--shadow),0 0 0 2px #116b60 }
+.input-wrap input { min-width:0; flex:1; padding:6px 0; outline:none; color:var(--ink) }
+input::placeholder {color:#758885}
+.input-wrap button { border-radius:9px; color:var(--green); width:34px; height:34px; background:#e7f3ed }
+aside { right:var(--gap); gap:9px; padding-top:5px }
+.segmented { display:flex; padding:4px; gap:3px; background:#e8efec; border-radius:12px }
+.segmented button { height:32px; border-radius:9px; flex:1; font-size:13px }
+#time-bar { background:var(--paper); border-radius:15px }
+#time-bar button { height:36px; width:40px; border-radius:11px }
+#time-bar .active { color:#ab6307; background:#ffefce }
+#time-bar [data-time=night].active { color:#5559a2; background:#dcdffb }
+.panel { position:absolute; top:calc(100% + 12px); width:100%; max-height:calc(100dvh - 138px); overflow:auto; padding:16px; font-size:13px; scrollbar-width:thin }
+#settings { right:0; width:308px }
+#floor-building { width:100%;margin-bottom:7px }
+#floor-bar button { min-width:25px }
+#floor-bar button:nth-child(-n+2) { flex:1.55 }
+#tower-focus { font-size:13px;font-weight:600;color:var(--green);background:#e2f2eb;border-radius:10px;width:100%;height:34px;margin-bottom:8px }
+.between { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:35px }
+.between strong { font-size:15px }
+.between button { width:30px; height:30px; border-radius:9px }
+.panel input[type=checkbox] { accent-color:var(--green); width:17px; height:17px }
+.panel h3 { font-size:14px; margin:10px 0 5px }
+.panel p,#stats-box { color:#55716c; margin:5px 0 10px; font-size:12px }
+#origin { margin:5px 0 10px }
+select { flex:1; padding:7px; border-radius:8px; background:#e8f0ed }
+#search-results { max-height:42dvh; overflow:auto; scrollbar-width:thin }
+.res-item { display:flex; align-items:center; justify-content:space-between; gap:8px; min-height:44px; border-bottom:1px solid #d5e2dd }
+.res-title { display:block; text-align:left; flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; padding:8px 3px }
+.res-title small { color:#68817a; padding-left:7px }
+.nav-go { padding:4px 7px; color:var(--green); border-radius:7px }
+.panel .solid { width:100%; border-radius:10px; margin-top:12px; height:39px }
+details { margin-top:14px }
+summary { cursor:pointer }
+#tools { top:49%; right:var(--gap); flex-direction:column; gap:10px; transform:translateY(-50%) }
+#north { border-radius:50%; width:52px; height:52px; font:bold 10px Arial; flex-direction:column; gap:1px }
+#north svg { width:28px; height:28px }
+#zoom { overflow:hidden; border-radius:14px }
+#zoom button { width:44px; height:43px }
+#plus { border-bottom:1px solid #d7e3df }
+nav { bottom:var(--gap); left:50%; transform:translateX(-50%); padding:6px; gap:2px; border-radius:20px }
+nav button { padding:0 clamp(11px,1.15vw,20px); font-size:14px; font-weight:600; height:46px; border-radius:14px }
+#btn-walk { right:var(--gap); bottom:calc(var(--gap) + 3px); height:53px; padding:0 23px; font-weight:600; font-size:15px; box-shadow:var(--shadow); border:1px solid #ffffff60; border-radius:17px }
+#btn-walk .lucide { width:22px; height:22px }
+#minimap { bottom:var(--gap); left:var(--gap); border:4px solid #fff; overflow:hidden; border-radius:18px; background:#e8f0ed }
+#plan { width:154px; height:135px; cursor:crosshair }
+#fold { position:absolute; bottom:4px; left:4px; width:31px; height:31px; background:#fff; border-radius:9px; box-shadow:0 2px 6px #16342c24 }
+#minimap.folded #plan { display:none }
+#minimap.folded #fold { position:static; width:40px; height:40px }
+#labels { pointer-events:none }
+.pin { position:absolute; left:0; top:0; pointer-events:auto; height:30px; border-radius:10px; padding:0 10px 0 8px; font:600 12px/1.2 "Microsoft YaHei UI",sans-serif; color:#193d3b; background:#fffffff5; box-shadow:0 2px 8px #112d3350; gap:5px; will-change:transform }
+.pin .lucide { width:15px; height:15px; color:var(--green); stroke-width:2.1 }
+.pin::after, .pin::before { content:""; position:absolute; top:100%; left:50%; transform:translateX(-50%); background:white; box-shadow:0 2px 4px #1234 }
+.pin::after { width:1.5px; height:17px }
+.pin::before { top:calc(100% + 15px); background:var(--green); width:6px; height:6px; border:2px solid white; border-radius:50% }
+.pin:hover { color:white; background:var(--green) }
+.pin:hover svg { color:white }
+#hud-bottom { position:fixed; bottom:106px; left:50%; transform:translateX(-50%); background:#102e30dc; color:white; padding:10px 18px; border-radius:14px; pointer-events:none; font-size:13px; width:max-content; max-width:86vw; text-align:center }
+#credit { position:fixed; right:8px; bottom:0; background:#ffffffe6; font-size:10px; padding:0 4px }
+#crosshair,#walk-keys,.walking nav,.walking #labels,.walking #tools,.walking #minimap { display:none }
+.walking #crosshair { display:block; position:fixed; left:50%; top:50%; transform:translate(-50%,-50%); box-shadow:0 1px 4px #1237; width:10px; height:10px; border:2px solid white; border-radius:50%; pointer-events:none }
+.walking #hud-bottom {bottom:34px}
+.walking #walk-keys { position:fixed; bottom:20px; left:18px; grid-template-columns:repeat(3,44px); gap:4px; touch-action:none }
+#walk-keys button { background:#ffffffcc; border-radius:12px; height:44px; touch-action:none }
+#walk-keys button:first-child { grid-column:2 }
+#walk-keys button:nth-child(2) { grid-column:1 }
+@media (pointer:coarse), (max-width:850px) {
+ .walking #walk-keys {display:grid}
+ .walking #hud-bottom {bottom:138px}
+}
+@media (max-width:1120px) {
+ :root { --gap:14px }
+ nav button { flex-direction:column; padding:4px 12px; gap:4px; font-size:12px; height:56px }
+ #plan { width:116px; height:102px }
+ #btn-walk { padding:0 14px }
+}
+@media (max-width:850px) {
+ #fullscreen { display:none }
+ .brand span { display:none }
+ .brand { padding:0; border:0; border-radius:13px }
+ .brand svg {width:46px; height:46px}
+ .finder { width:min(42vw,300px) }
+ aside {padding-top:0}
+ .input-wrap { height:46px }
+ #plan { width:104px; height:91px }
+ #minimap,#btn-walk { bottom:96px }
+ nav { max-width:calc(100% - 24px); overflow-x:auto; scrollbar-width:none }
+ #hud-bottom { bottom:158px }
+ .walking #btn-walk { bottom:18px }
+}
+@media (max-width:620px) {
+ :root { --gap:12px }
+ header {gap:7px; right:var(--gap)}
+ .finder { flex:1; width:auto; min-width:0 }
+ .input-wrap { gap:7px; padding:0 7px 0 11px; font-size:13px }
+ aside {top:68px; gap:6px}
+ aside .square,#tools .square {width:39px;height:39px;border-radius:12px}
+ #time-bar { padding:3px }
+ #time-bar button {height:31px;width:35px}
+ #settings {top:47px; width:min(300px,92vw);max-height:calc(100dvh - 210px)}
+ .finder .panel {width:calc(100vw - 24px);right:0}
+ #tools {gap:7px;top:48%}
+ #north {width:45px;height:45px}
+ #north svg {width:22px;height:22px}
+ #zoom button {width:37px;height:38px}
+ #btn-walk {height:42px;font-size:13px;border-radius:13px}
+ nav { width:calc(100% - 20px); border-radius:17px; padding:4px; gap:0; bottom:max(12px,env(safe-area-inset-bottom)) }
+ nav button { flex:1; padding:3px 5px; min-width:54px; font-size:11px }
+ .pin { font-size:11px; height:27px; padding:0 7px }
+ #minimap:not(.folded) {bottom:94px}
+}
+@media (max-height:530px) {
+ #minimap:not(.folded),#tools { display:none }
+ #minimap.folded,#btn-walk { bottom:12px }
+ nav button { height:44px }
+}
+/* A short dock, with the rest of the destinations in one searchable view. */
+nav {max-width:calc(100vw - 324px); padding:5px; z-index:4}
+nav button {flex:none;padding:0 14px;font-size:13px;height:42px;border-radius:11px}
+nav:not(.expanded) [data-jump] {display:none}
+nav:not(.expanded) {width:auto}
+nav:not(.expanded) button {min-width:80px}
+nav:not(.expanded) #challenge {order:2}
+#challenge {color:#087063;background:#dfefe9}
+#places {color:#38605b}
+nav.expanded {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));width:655px;max-width:calc(100% - 26px);padding:10px;max-height:calc(100dvh - 128px);overflow:auto;scrollbar-width:thin}
+nav.expanded button {font-size:13px;justify-content:flex-start;flex-direction:row;gap:8px;padding:0 11px;height:43px}
+nav.expanded .lucide {width:17px}
+#places[aria-expanded=true] {background:#e5eeeb}
+.brand {padding:5px 12px 5px 6px;letter-spacing:1px;font-size:18px}
+.brand svg {width:37px;height:37px}
+.brand small {font-size:7px;margin-top:3px}
+#btn-walk {height:50px; border-radius:15px}
+#time-bar,.input-wrap, .glass.square {border-radius:13px}
+#time-bar button {width:34px}
+aside {padding:4px;gap:1px;border-radius:15px;background:var(--paper);box-shadow:var(--shadow)}
+aside .glass:is(.square,#time-bar) {box-shadow:none;border:none;background:transparent;backdrop-filter:none}
+aside .square {width:40px;height:40px}
+aside .square:hover {background:#e1f1eb}
+aside #time-bar {padding:2px 6px 2px 2px;margin-right:4px;border-right:1px solid #dfebe9;border-radius:0}
+#tools {gap:1px;border-radius:16px;padding:4px;background:var(--paper);box-shadow:var(--shadow)}
+#tools .glass {box-shadow:none;border:none;backdrop-filter:none}
+#tools #north {width:41px;height:48px}
+#tools .square,#zoom button {width:41px;height:40px;border-radius:10px}
+#map-menu {position:fixed;top:var(--gap);right:var(--gap);width:46px;height:46px;z-index:6;border-radius:14px}
+#map-menu[aria-expanded=true] {background:var(--green);color:white}
+.walking #map-menu,body:not(.walking,.map-tools) :is(aside,#tools) {display:none}
+.map-tools aside {top:calc(var(--gap) + 54px)}
+.map-tools #tools {display:flex;flex-direction:row;top:calc(var(--gap) + 110px);bottom:auto;transform:none;z-index:5}
+.map-tools #zoom {display:flex}
+.map-tools #plus {border-bottom:0;border-right:1px solid #d7e3df}
+.map-tools #tools #north {height:40px}
+.map-tools aside:has(#settings:not([hidden])) ~ #tools {display:none}
+.map-tools #settings {max-height:calc(100dvh - var(--gap) - 134px)}
+#walk-menu,#walk-options,#ride-dash,body:not(.walking) #guide {display:none}
+.walking.third #crosshair {display:none}
+.walking main canvas {cursor:grab}
+.walking main canvas:active {cursor:grabbing}
+.walking:not(.walk-tools) :is(header,aside) {display:none}
+.walking {--hud:rgba(13,30,34,.82);--dock:max(20px,env(safe-area-inset-bottom))}
+.walking :is(#btn-walk,#walk-menu,#walk-options,#ride-dash,#guide,#hud-bottom) {
+  background:var(--hud);color:#f9fffc;box-shadow:0 3px 18px #06181f1f;backdrop-filter:blur(14px);
+  border:1px solid #ffffff29;border-radius:14px;position:fixed;font-size:13px;
+}
+.walking #btn-walk {top:var(--gap);right:var(--gap);bottom:auto;height:41px;gap:5px;padding:0 14px;font-weight:500}
+.walking #btn-walk svg {display:none}
+.walking #walk-menu {display:flex;left:var(--gap);top:var(--gap);width:42px;height:41px;z-index:8}
+.walk-tools #btn-walk {display:none}
+.walk-tools header {left:calc(var(--gap) + 53px)}
+.walk-tools .brand {display:none}
+.walking #walk-options {display:flex;right:var(--gap);bottom:var(--dock);gap:1px;padding:4px}
+.walking #walk-options button {height:36px;padding:0 10px;border-radius:10px;gap:6px;font-size:13px}
+.walking #walk-options button.active,.riding #ride-mode {color:#a9f6da;background:#649f932f}
+.walking #walk-options button:hover,.walking :is(#btn-walk,#walk-menu,#guide):hover {background:#183e3c;color:#fff}
+.walking .lucide {width:17px;height:17px}
+kbd {font:500 11px/18px Arial;min-width:19px;padding:0 4px;color:#e8f6f1;border:1px solid #fff3;background:#ffffff12;border-radius:5px}
+.walking #guide {bottom:calc(var(--dock) + 57px);right:var(--gap);height:39px;padding:0 15px}
+.walking #hud-bottom {bottom:auto;top:var(--gap);white-space:normal;max-width:calc(100vw - 370px);padding:9px 15px}
+.riding #ride-dash {display:flex;align-items:center;gap:14px;bottom:var(--dock);left:var(--gap);padding:9px 16px;height:46px;font-variant-numeric:tabular-nums}
+#ride-dash b {display:inline-block;min-width:28px;text-align:right;font:italic 700 24px/1 Arial}
+#ride-dash small {margin-left:5px;color:#bcd3cc}
+#course {border-left:1px solid #fff3;padding-left:13px;color:#b4f6df}
+@media(max-width:1100px){
+  nav button {flex-direction:column;gap:3px;height:50px;font-size:12px;padding:4px 11px}
+  .brand span {display:none}
+  .brand {padding:0;border:0}
+}
+@media(max-width:900px){
+  nav {max-width:calc(100% - 20px);scrollbar-width:none}
+  body:not(.walking) :is(#minimap,#btn-walk) {bottom:90px}
+  .walking #hud-bottom {top:calc(var(--gap) + 52px);max-width:90vw}
+}
+@media(max-width:620px){
+  body:not(.walking) header {right:calc(var(--gap) + 54px)}
+  body:not(.walking) .finder .panel {right:-54px}
+  .map-tools #tools {top:calc(var(--gap) + 104px)}
+  nav button {padding:3px 4px;flex:1 0 auto;font-size:11px;height:47px;min-width:0}
+  nav.expanded {grid-template-columns:repeat(2,minmax(0,1fr));max-height:calc(100dvh - 140px)}
+  nav.expanded button {font-size:12px;padding:0 7px;height:40px}
+  .walking .finder .panel {width:calc(100vw - 24px)}
+  aside {padding:3px}
+  aside .square {width:34px;height:34px}
+  #tools #north {height:36px;flex-direction:row;gap:0}
+  #tools {top:auto;bottom:154px;transform:none;flex-direction:row}
+  #zoom {display:flex}
+  #plus {border-bottom:0;border-right:1px solid #d7e3df}
+  #btn-walk {height:42px;font-size:13px}
+  #time-bar button {width:31px}
+}
+@media(pointer:coarse),(max-width:850px){
+  .walking #walk-options {right:12px}
+  .walking #walk-options button {flex-direction:column;font-size:11px;padding:0 4px;min-width:48px;height:51px;gap:4px}
+  .walking kbd {display:none}
+  .walking #guide {bottom:calc(var(--dock) + 70px);font-size:12px}
+  .walking #walk-keys {left:12px;grid-template-columns:repeat(3,41px);bottom:var(--dock)}
+  #walk-keys button {background:var(--hud);color:white;height:41px}
+  .riding #ride-dash {bottom:auto;top:calc(var(--gap) + 52px);left:50%;transform:translateX(-50%);width:max-content;max-width:96vw;height:39px;font-size:12px;padding:6px 12px}
+  .riding #hud-bottom {top:calc(var(--gap) + 100px)}
+  .walk-tools :is(#ride-dash,#hud-bottom) {display:none}
+}
+@media(max-width:355px){
+  .walking #walk-options button {min-width:39px;font-size:10px}
+  .walking #walk-keys {grid-template-columns:repeat(3,36px)}
+  nav:not(.expanded) [data-jump=residence] {display:none}
+}
+@media(max-height:530px){
+  .walking #hud-bottom {display:none}
+  nav.expanded {max-height:calc(100dvh - 80px)}
+}
+@media (prefers-reduced-motion:reduce) {button {transition:none}}
+
+.life-top,#interact {display:none}
+.walking:not(.clean,.walk-tools) .life-top {position:fixed;display:flex;gap:7px;top:var(--gap);left:calc(var(--gap) + 50px);z-index:6}
+.life-top button,#interact {height:41px;gap:8px;padding:0 14px;color:#faf8ef;background:rgba(11,36,35,.83);border-radius:13px;box-shadow:0 4px 18px #091b2225;backdrop-filter:blur(16px);font-size:14px;font-weight:500}
+#book svg,#collected,#crowd {color:#a9ead7}
+#collected,#crowd {font-size:12px;font-variant-numeric:tabular-nums}
+#crowd:empty{display:none}
+.walking:not(.clean,.walk-tools) #interact:not([hidden]) {position:fixed;display:flex;left:50%;transform:translateX(-50%);bottom:5.8vh;z-index:7;height:45px;padding:0 19px 0 12px;background:#102b2cee;border-radius:26px;box-shadow:0 4px 24px #071d2652,inset 0 0 0 1px #ffffff30}
+#interact kbd {display:inline-grid;place-items:center;min-width:26px;height:25px;margin:0;font:600 14px system-ui;background:#fde9bb;color:#223a33;border-radius:9px}
+#diary {margin:auto;padding:0;width:min(440px,93vw);max-height:91dvh;overflow:auto;overscroll-behavior:contain;color:#213e3b;background:#f8f8f1;border:none;border-radius:24px;box-shadow:0 30px 90px #051e2938;text-align:left}
+#diary::backdrop {background:#0b223b44;backdrop-filter:blur(5px)}
+#diary article {position:relative;padding:27px}
+#diary h2{margin:6px 0 20px;font:700 24px/1.4 "Microsoft YaHei",sans-serif;letter-spacing:.04em}
+#diary em {font:500 14px system-ui;color:#39826c;margin-left:14px}
+#diary small {font:600 11px system-ui;letter-spacing:.15em;color:#64897d}
+#diary p{font-size:16px;line-height:1.8;margin:15px 0 20px}
+#diary button {border:0;color:#21443f;background:#e7efe9;border-radius:12px;min-height:39px;font-size:14px;padding:5px 9px}
+#diary #close-life{position:absolute;right:16px;top:16px;width:34px;min-height:34px;font:24px/1 Arial;border-radius:50%}
+#diary .go,#diary button.chosen,#diary button:hover {background:#14695d;color:#fff}
+#diary .go {height:45px;width:100%}
+.cards,.memories{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#diary .cards button {flex-direction:column;gap:5px;color:#264641;background:white;min-height:73px;box-shadow:0 2px 4px #233c3410;border:1px solid #e4ebe6}
+.cards b {color:#849c90;font:italic 600 14px Georgia}
+#diary .cards button.stamped,#diary .cards button:hover {background:#d2ebdf;border-color:#c9e3d6}
+.cards .stamped b{color:#067159}
+.lightstrip,.shortcuts {margin-top:18px;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.shortcuts{margin-top:6px}
+#diary .tip {color:#57706d;line-height:1.85;font-size:13px;margin:18px 0 0}
+.memories{grid-template-columns:repeat(2,1fr)}
+.memories figure{margin:0;border-radius:12px;background:#fff;overflow:hidden}
+.memories img{display:block;width:100%}
+.memories figcaption{padding:10px;font-size:13px}
+.mates{display:flex;flex-wrap:wrap;align-items:center;gap:5px;margin-top:12px}
+.walking #hud-bottom {top:calc(var(--gap) + 51px);max-width:85vw}
+@media(max-width:690px){
+ .life-top button {padding:0 9px;gap:4px;font-size:12px}
+ .life-top #crowd:not(:empty){display:block;position:absolute;top:45px;left:0;padding:5px 10px;border-radius:8px;background:#122e30ce}
+ .walking:not(.clean,.walk-tools) #interact:not([hidden]) {bottom:calc(var(--dock) + 126px);font-size:13px;height:39px}
+ #diary article{padding:19px}
+ #diary button{padding:4px;font-size:12px}
+ .walking #btn-walk {padding:0 9px;font-size:12px}
+ .walking #hud-bottom:not(:empty){display:flex;top:calc(var(--gap) + 82px)}
+}
+@media(max-width:370px){#book svg,.walking #btn-walk svg{display:none}.life-top button{padding:0 7px}}
+@media(max-height:500px) and (min-width:550px){.walking:not(.clean,.walk-tools) #interact:not([hidden]){bottom:18px}}
+#diary p.pair {margin:10px 0 0;color:#167666;font-size:13px}
+@media(max-height:700px){#diary p.tip{margin-top:9px;font-size:12px}}
+
+.lightstrip{grid-template-columns:repeat(3,minmax(0,1fr)) 1.18fr 1.34fr}
+#diary .lightstrip button{padding:5px 1px;white-space:nowrap}
+@media(max-width:380px){#diary .lightstrip button{font-size:11px}}
+</style>
+  
+<link rel="icon" href="data:,"></head>
+<body>
+  <main id="canvas-wrap" aria-label="闽江大学校本部三维场景"></main>
+  <div id="labels"></div>
+  <div id="loading"><div class="spinner"></div><div id="loading-text">闽大同游　·　正在铺开校园…</div></div>
+  <script>
+    window.addEventListener('error', function (event) {
+      if(document.getElementById('loading').hidden)return;
+      document.querySelector('.spinner').hidden=true;
+      document.getElementById('loading-text').textContent=/WebGL/i.test(event.message)
+        ? '请开启浏览器硬件加速，再用支持 WebGL 2 的浏览器打开。'
+        : '加载失败，请使用离线版「MJU-Life.html」或启动本地预览服务。';
+    });
+  </script>
+  <header>
+    <button class="glass brand" data-jump="overview" title="回到校园全景">
+      <svg viewBox="0 0 46 46" width="42" height="42" aria-hidden="true">
+        <rect width="46" height="46" rx="13" fill="#116b60"/>
+        <path d="M6 16L23 7l17 9v3L23 11 6 19zm4 4 13-6 13 6v10l-3-1v-7l-3-1.5v8l-3-.7v-3.5a4 4 0 0 0-8 0v3.5l-3 .7v-8L13 22v7l-3 1z" fill="#fff"/>
+        <path d="M7 34q8-4 16-1t16-1M11 37q6-2 12 0t12 0" fill="none" stroke="#a4e8ca" stroke-width="2.1" stroke-linecap="round"/>
+      </svg>
+      <span>闽大同游<small>MINJIANG UNIVERSITY</small></span>
+    </button>
+    <div class="finder">
+      <div class="glass input-wrap">
+        <i data-icon="search"></i>
+        <input id="search-input" aria-label="查找建筑、教室或景点" type="search" placeholder="查找建筑、教室或景点" autocomplete="off">
+        <button id="route-toggle" title="路线规划" aria-label="路线规划" data-icon="route"></button>
+      </div>
+      <section id="finder-panel" class="glass panel" hidden>
+        <div class="between"><strong id="finder-title">常用地点</strong><button title="关闭" data-close data-icon="x"></button></div>
+        <label class="between" id="origin">从
+          <select id="nav-start">
+            <option value="04063">新图书馆大门</option><option value="north_gate">北门</option>
+            <option value="south_gate">南门</option><option value="04074">菜鸟驿站</option>
+            <option value="04001">教学楼 1 号</option><option value="04002">教学楼 2 号</option>
+            <option value="04003">教学楼 3 号</option>
+            <option value="04061">音乐厅</option><option value="current">当前视点</option>
+          </select>
+          出发
+        </label>
+        <div id="search-results"></div>
+        <button id="btn-demo-nav" class="solid">新图书馆 → 3A101 教室</button>
+      </section>
+      <section id="nav-card" class="glass panel" hidden>
+        <div class="between"><strong id="nav-summary"></strong><button id="btn-nav-clear" title="清除路线" data-icon="x"></button></div>
+        <p id="nav-note"></p>
+        <button class="solid" id="btn-nav-cruise">沿路线自动巡航</button>
+      </section>
+    </div>
+  </header>
+  <button id="map-menu" class="glass" aria-expanded="false" aria-label="地图与场景工具" title="地图与场景工具" aria-controls="scene-options tools" data-icon="menu"></button>
+  <aside id="scene-options">
+    <div class="glass segmented" id="time-bar" aria-label="天光">
+      <button data-time="day" class="active" title="晴天" data-icon="sun"></button>
+      <button data-time="sunset" title="黄昏" data-icon="sunset"></button>
+      <button data-time="night" title="夜晚" data-icon="moon"></button>
+    </div>
+    <button class="glass square" id="layers" title="地图图层与楼层" data-icon="layers"></button>
+    <button class="glass square" id="shot" title="保存无界面风景照" data-icon="camera"></button>
+    <button class="glass square" id="fullscreen" title="切换全屏" data-icon="fullscreen"></button>
+    <section class="glass panel" id="settings" hidden>
+      <div class="between"><strong>地图图层</strong><button data-close title="关闭" data-icon="x"></button></div>
+      <label class="between">地点名称<input type="checkbox" id="chk-labels" checked></label>
+      <label class="between">春日花树<input type="checkbox" id="chk-bloom" checked></label>
+      <label class="between">日光投影<input type="checkbox" id="chk-shadow" checked></label>
+      <label class="between">室外模型<input type="checkbox" id="chk-ext" checked></label>
+      <div id="basemap"><h3>底图</h3><div class="segmented" id="basemap-bar">
+        <button data-base="vector" class="active">三维</button><button data-base="hybrid">混合</button><button data-base="satellite">卫星</button>
+      </div><p id="sat-status"></p></div>
+      <h3>室内楼层</h3>
+      <select aria-label="分层建筑" id="floor-building"></select>
+      <div class="segmented" id="floor-bar">
+        <button class="active" data-floor="all">整栋</button><button data-floor="noroof">去顶</button>
+        <button data-floor="1">1F</button><button data-floor="2">2F</button><button data-floor="3">3F</button>
+        <button data-floor="4">4F</button><button data-floor="5">5F</button><button data-floor="6">6F</button>
+      </div>
+      <p id="floor-note"></p>
+      <button id="tower-focus" data-jump="clock" hidden>近看钟楼 · 7–9 层</button>
+      <details><summary>模型信息与操作</summary>
+        <p>左键旋转，右键平移，滚轮缩放。触屏可单指旋转，双指缩放和平移。按 H 隐藏界面。</p>
+        <div id="stats-box"></div>
+      </details>
+    </section>
+  </aside>
+  <div id="tools">
+    <button class="glass" id="north" title="正北朝上"><span>N</span><svg viewBox="0 0 30 30"><path d="M15 1 22 16 15 13 8 16Z" fill="#df5949"/><path d="M15 29 22 16 15 13 8 16Z" fill="#9aabad"/></svg></button>
+    <div class="glass" id="zoom">
+      <button id="plus" title="放大" data-icon="plus"></button>
+      <button id="minus" title="缩小" data-icon="minus"></button>
+    </div>
+    <button id="fit" class="glass square" title="查看完整校区" data-icon="aerial"></button>
+    <button id="home" class="glass square" title="复位视角" data-icon="home"></button>
+  </div>
+  <div id="minimap" class="glass">
+    <canvas id="plan" width="348" height="304" title="点击小地图定位"></canvas>
+    <button id="fold" title="展开或收起小地图" data-icon="map"></button>
+  </div>
+  <nav class="glass" aria-label="校园取景点">
+    <button id="places" aria-expanded="false" data-icon="grid">地点</button>
+    <button id="start-lap" data-icon="sport" title="在所选田径场跑一圈，默认致强">跑一圈</button>
+    <button id="challenge" data-icon="flag" title="1B 路口出发，骑电动车穿过四道光门">骑行挑战</button>
+    <button data-jump="rideRoad"><i data-icon="bike"></i>1B 路口</button>
+    <button data-jump="mingda"><i data-icon="building"></i>明达 5 号楼</button>
+    <button data-jump="dormCourt"><i data-icon="building"></i>明达社区内院</button>
+    <button data-jump="overview" class="active"><i data-icon="hall"></i>校园全景</button>
+    <button data-jump="gate"><i data-icon="building"></i>南门</button>
+    <button data-jump="eastDrive"><i data-icon="tree"></i>南门东车道</button>
+    <button data-jump="bridges"><i data-icon="water"></i>南门桥群</button>
+    <button data-jump="furong"><i data-icon="tree"></i>芙蓉广场</button>
+    <button data-jump="tablet"><i data-icon="book"></i>临水立碑</button>
+    <button data-jump="04063"><i data-icon="book"></i>新图书馆</button>
+    <button data-jump="boxue"><i data-icon="hall"></i>博学广场</button>
+    <button data-jump="teachingGroup"><i data-icon="school"></i>教学楼群</button>
+    <button data-jump="teachingWalk"><i data-icon="school"></i>教学楼内街</button>
+    <button data-jump="gallery"><i data-icon="walk"></i>风雨连廊</button>
+    <button data-jump="smartRoom"><i data-icon="school"></i>智慧教室示意</button>
+    <button data-jump="lectureRoom"><i data-icon="school"></i>阶梯教室示意</button>
+    <button data-jump="04013"><i data-icon="building"></i>闽院酒店</button>
+    <button data-jump="libraryCourt"><i data-icon="book"></i>图书馆前庭</button>
+    <button data-jump="chime"><i data-icon="tree"></i>晨磬广场</button>
+    <button data-jump="gardenBridge"><i data-icon="walk"></i>中央花园步桥</button>
+    <button data-jump="04043"><i data-icon="sport"></i>综合体育馆</button>
+    <button data-jump="04051"><i data-icon="school"></i>新华都</button>
+    <button data-jump="04011"><i data-icon="hall"></i>融侨文体中心</button>
+    <button data-jump="residence"><i data-icon="building"></i>公寓四区</button>
+    <button data-jump="04001"><i data-icon="school"></i>教学楼 1 号</button>
+    <button data-jump="04002"><i data-icon="school"></i>教学楼 2 号</button>
+    <button data-jump="04003"><i data-icon="school"></i>教学楼 3 号</button>
+    <button data-jump="04061"><i data-icon="music"></i>音乐厅</button>
+    <button data-jump="river"><i data-icon="water"></i>青芝河</button>
+    <button data-jump="field"><i data-icon="sport"></i>致强田径场</button>
+    <button data-jump="zhiyuan"><i data-icon="sport"></i>致远田径场</button>
+    <button data-jump="aien"><i data-icon="sport"></i>爱恩田径场</button>
+    <button data-jump="boardwalk"><i data-icon="water"></i>群芳栈道</button>
+    <button data-jump="zhishan"><i data-icon="water"></i>至善桥</button>
+    <button data-jump="04047"><i data-icon="food"></i>第四食堂</button>
+    <button data-jump="diningWalk"><i data-icon="walk"></i>明达到四堂</button>
+    <button data-jump="garden-north"><i data-icon="water"></i>花园北桥</button>
+    <button data-jump="innovation-east"><i data-icon="water"></i>三创双桥</button>
+    <button data-jump="annex"><i data-icon="water"></i>附楼西桥</button>
+    <button data-jump="north"><i data-icon="water"></i>图书馆北桥</button>
+    <button data-jump="west"><i data-icon="water"></i>西门小桥</button>
+  </nav>
+  <button id="btn-walk" class="solid"><i data-icon="walk"></i><span>第三人称漫游</span></button>
+  <div class="life-top">
+    <button id="book" title="校园手帐和相册 (J)"><svg viewBox="0 0 24 24" width="19" height="19" stroke="currentColor" fill="none" stroke-width="1.7"><path d="M3 4Q7 2 12 5Q17 2 21 4V20Q16 18 12 21Q8 18 3 20Z M12 5V21"/></svg>手帐<span id="collected"></span></button>
+    <button id="social" title="打招呼 (G)">挥手<span id="crowd"></span></button>
+  </div>
+  <button hidden id="interact"></button>
+  <dialog id="diary" aria-label="校园手帐"><article><button id="close-life" aria-label="关闭">×</button><div id="pages"></div></article></dialog>
+  <button id="walk-menu" aria-expanded="false" aria-label="搜索与场景工具" data-icon="menu"></button>
+  <div id="ride-dash"><div><b id="speed">0</b><small>km/h</small></div><span id="course" hidden></span></div>
+  <button id="guide" class="glass" data-icon="route" hidden><span>沿中轴去芙蓉广场</span></button>
+  <div id="walk-options" class="glass">
+    <button id="ride-mode" aria-pressed="false" title="电动车上下车 (F)" data-icon="bike"><span>骑车</span><kbd>F</kbd></button>
+    <button id="view-mode" title="切换视角 (V)" data-icon="camera"><span>第一人称</span><kbd>V</kbd></button>
+    <button id="run-mode" aria-pressed="false" title="切换跑步或骑行加速 (Shift)" data-icon="walk"><span>跑步</span><kbd>Shift</kbd></button>
+  </div>
+  <div id="crosshair"></div>
+  <div id="walk-keys"><button data-code="KeyW" data-icon="up"></button><button data-code="KeyA" data-icon="left"></button><button data-code="KeyS" data-icon="down"></button><button data-code="KeyD" data-icon="right"></button></div>
+  <div id="hud-bottom" role="status" hidden></div>
+  <div id="credit" hidden>影像 © Esri World Imagery</div>
+  <!-- The MIT License
+
+Copyright © 2010-2024 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+ISC License
+
+Copyright (c) for portions of Lucide are held by Cole Bemis 2013-2022 as part of Feather (MIT). All other copyright (c) for Lucide are held by Lucide Contributors 2022.
+
+Permission to use, copy, modify, and/or distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+
+Copyright @ 2004 by MAGENTA Ltd. All Rights Reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of the fonts accompanying this license ("Fonts") and associated documentation files (the "Font Software"), to reproduce and distribute the Font Software, including without limitation the rights to use, copy, merge, publish, distribute, and/or sell copies of the Font Software, and to permit persons to whom the Font Software is furnished to do so, subject to the following conditions:
+
+The above copyright and this permission notice shall be included in all copies of one or more of the Font Software typefaces.
+
+The Font Software may be modified, altered, or added to, and in particular the designs of glyphs or characters in the Fonts may be modified and additional glyphs or characters may be added to the Fonts, only if the fonts are renamed to names not containing the word "MgOpen", or if the modifications are accepted for inclusion in the Font Software itself by the each appointed Administrator.
+
+This License becomes null and void to the extent applicable to Fonts or Font Software that has been modified and is distributed under the "MgOpen" name.
+
+The Font Software may be sold as part of a larger software package but no copy of one or more of the Font Software typefaces may be sold by itself.
+
+THE FONT SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT OF COPYRIGHT, PATENT, TRADEMARK, OR OTHER RIGHT. IN NO EVENT SHALL MAGENTA OR PERSONS OR BODIES IN CHARGE OF ADMINISTRATION AND MAINTENANCE OF THE FONT SOFTWARE BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM OTHER DEALINGS IN THE FONT SOFTWARE.
+ -->
+<meta id="embedded"><!-- MJU_EMBEDDED_ASSETS -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<script>__MJU_GAME_BUNDLE__</script>
+</body>
+</html>

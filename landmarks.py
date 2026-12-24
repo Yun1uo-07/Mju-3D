@@ -10,12 +10,15 @@ from shapely.geometry.polygon import orient
 from geom_builder import (add_box, add_flat_polygon, add_extruded_polygon,
                           add_pitched_hip_roof, iter_polygons)
 from campus_details import lib_point
+from teaching import Face
 
 # The round plaza is on the paved diagonal visible in the central garden.
 CHIME=Point(163.59,-219.84)
 CENTRE=CHIME.buffer(17.9,quad_segs=32)
 COURT=rotate(box(-41,-97,19,-46),34,origin=(0,0))
 XHD=box(-282,-219,-230,-178)
+# East/north samples of the diagonal where it meets both arms of the garden.
+DIAGONAL=LineString([(63.4,-293.5),(90,-275.5),(226.7,-182.6),(275.5,-149.5)])
 
 
 def register(scene):
@@ -156,6 +159,45 @@ def towers(mesh,mid):
         beam('limestone',.33,-61.3,-50.7,.17,h,h+.13)
 
 
+def garden_seats(mesh):
+    """Recess the seats into bays, leaving the mapped path free for walking."""
+    pads=[]
+    for d,side in [(27,1),(52,-1),(82,1),(153,-1)]:
+        p=DIAGONAL.interpolate(d)
+        q=DIAGONAL.interpolate(d+side)
+        f=Face(p.coords[0],q.coords[0])
+        pad=Polygon([f.xy(u,v) for u,v in [(-1.84,2),(1.84,2),(1.84,4.24),(-1.84,4.24)]])
+        pads.append(pad)
+        add_flat_polygon(mesh,'ashlar',pad,.158,uv_scale=.35)
+        for u in (-.86,.86):
+            f.bar(mesh,'dark_rib',u-.055,u+.055,3.33,.48,.142,.575)
+            f.bar(mesh,'dark_rib',u-.043,u+.043,3.62,.065,.53,1.06)
+        for i in range(5):
+            f.bar(mesh,'hotel_wood',-1.16,1.16,3.09+i*.106,.092,.568,.627)
+        for i in range(3):
+            f.bar(mesh,'hotel_wood',-1.16,1.16,3.548,.085,.728+i*.115,.828+i*.115)
+        for u in (-1.64,1.64):
+            f.bar(mesh,'dark_rib',u-.074,u+.074,2.58,.148,.14,.67)
+            f.bar(mesh,'lamp_glow',u-.062,u+.062,2.58,.124,.669,.813)
+            f.bar(mesh,'dark_rib',u-.084,u+.084,2.58,.168,.812,.846)
+    return pads
+
+
+def garden_trees(points,avoid):
+    # Leave both entrances to the square and the crossing with the outer loop clear.
+    for i in range(1,21):
+        t=i*11.9
+        if 96<t<146 or 166<t<191:
+            continue
+        face=Face(DIAGONAL.interpolate(t).coords[0], DIAGONAL.interpolate(t+1).coords[0])
+        for side in (-1,1):
+            x,y=face.xy(.41*sin(i*side),side*(5.34+.35*sin(i*1.7)))
+            if avoid.intersects(Point(x,y)):
+                continue
+            if all(hypot(px-x,pz+y)>5.3 for px,pz,_,_ in points):
+                points.append([round(x,2),round(-y,2),round(.94+.12*cos(i*2.5+side),2),4])
+
+
 def plaza(mesh,roads):
     # Preserve the open approach to the library and the mapped asphalt lane at u=7.
     def rect(x,y,a,b):
@@ -179,8 +221,11 @@ def plaza(mesh,roads):
     a,b=CHIME.coords[0]
     tile('dark_rib',rotate(box(a-1.1,b-1.1,a+1.1,b+1.1),34,origin=CHIME),.198)
     # Stone paths connecting the square to the garden diagonal.
-    walk=LineString([(89.1,-275),(227.5,-183.6)]).buffer(2.16)
+    walk=DIAGONAL.buffer(2.16,cap_style=2)
     tile('granite_path',walk,.168)
+    for side in (-1,1):
+        strip=DIAGONAL.offset_curve(side*1.87).buffer(.093,cap_style=2)
+        tile('red_pavers',strip.difference(CENTRE),.172)
     for x in [-35,-28,-21,-14,-7,0,15]:
         tile('red_pavers',rect(x,-98,x+.24,-48),.159)
     for v in (-97,-88,-79,-70,-61,-52):
@@ -202,7 +247,7 @@ def plaza(mesh,roads):
     for x in (-276,-236):
         for z in [-205.8,-196.9]:
             tile('green_lawn',box(x-3.65,z-3.12,x+3.65,z+3.12),.176)
-    return [walk,CENTRE,XHD,COURT,apron,lane]
+    return [walk,CENTRE,XHD,COURT,apron,lane,*garden_seats(mesh)]
 
 
 def streets(mesh,roads):
@@ -210,7 +255,7 @@ def streets(mesh,roads):
     # across a junction. Trim the edge before the bridge approaches.
     from crossings import KEEP_CLEAR
     from promenades import LIB_STREET, CLOCK_ROAD, STONE_ZONE
-    boundary=roads.simplify(.26).boundary.buffer(.118,cap_style=2,join_style=2)
+    boundary=roads.boundary.buffer(.118,quad_segs=3)
     clean=boundary.difference(unary_union([KEEP_CLEAR,LIB_STREET,STONE_ZONE,
                                           CLOCK_ROAD.buffer(4.6),CENTRE]))
     add_flat_polygon(mesh,'ashlar',clean,.143,uv_scale=.51)

@@ -10,6 +10,8 @@ from geom_builder import iter_polygons
 from academic import TEACH, COURTS, LAB
 from promenades import passage_floors
 from crossings import avenue
+import west_bank
+from road_network import BYPASSES, carriageway, OVERHEAD
 from math import cos, sin, radians
 
 ROOT = Path(__file__).parent
@@ -59,6 +61,10 @@ def report():
             assert all(not water.contains(Point(p)) for p in line.coords)
             shapes[b["id"]]=poly
         overlap = poly.intersection(roads).area/poly.area
+        if b['id']=='zhishan':
+            bridge_lanes = line.buffer(3.5, cap_style=2)
+            overlap = bridge_lanes.intersection(roads).area / bridge_lanes.area
+            assert overlap>.99
         if b["id"].startswith(("gate-","plaza-")) and b["kind"]=="road":
             assert overlap>.99
         if b["id"].endswith("-walk"):
@@ -85,6 +91,33 @@ def report():
         <path stroke="#183e36" d="M-36 24h10" stroke-width=".45"/><text x="-36" y="23" font-size="2.3">10 m</text>
         </svg><figcaption>{link("bridges" if key=="gate" else "plazaBridge",name)}</figcaption></figure>'''
 
+    def route_map(key, name, points, width, height, track=False):
+        route = LineString([(x, -z) for x,z in points])
+        x0,y0,x1,y1 = route.bounds
+        x, y = (x0+x1-width)/2, -(y0+y1+height)/2
+        clip = box(x,-y-height,x+width,-y)
+        assert clip.contains(route)
+        scale = width/350
+        layers = draw(water.intersection(clip),"#91ced6")
+        if key == 'zhishan':
+            layers += draw(west_bank.channel(route).difference(water),"#b2e4e9")
+        layers += draw(roads.intersection(clip),"#bfc7b9")
+        layers += draw(unary_union(list(raw.values())).intersection(clip),"#d8b691")
+        if track:
+            t = meta["tracks"][key]
+            # The centre of lane four is half a lane inside the track centre.
+            inner = Polygon(route).buffer(-3.5*t['lane_width'])
+            layers += draw(inner.buffer(t['lanes']*t['lane_width']),"#cd7252")
+            layers += draw(inner,"#81b776")
+        line = " ".join(f"{a:.2f},{b:.2f}" for a,b in points)
+        colour = "#fff3cd" if track else "#12605b"
+        layers += f'<polyline points="{line}" fill="none" stroke="{colour}" stroke-width="{scale*(1.8 if track else 4)}" stroke-linejoin="round"/>'
+        for (cx,cz),fill in [(points[-1],"#fff"),(points[0],"#e9a331")]:
+            layers += f'<circle cx="{cx}" cy="{cz}" r="{scale*5}" fill="{fill}" stroke="#18473f" stroke-width="{scale*1.5}"/>'
+        tick = 20 if track else 40
+        layers += f'<g transform="translate({x+width-68*scale} {y+height-14*scale}) scale({scale})"><rect x="-6" y="-23" width="66" height="30" rx="4" fill="white" opacity=".93"/><path stroke="#23493e" fill="none" stroke-width="2" d="M0 -5V0H{tick/scale}V-5"/><text fill="#23493e" font-size="12" y="-8">{tick} m</text></g>'
+        return f'<figure><svg role="img" aria-label="{name}路线" viewBox="{x} {y} {width} {height}" style="background:#dfebcf">{layers}</svg><figcaption>{link(key,name)}　{route.length:.1f} 米</figcaption></figure>'
+
     html = '''<!doctype html><html lang="zh-CN"><meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1"><title>闽江大学 · 桥位、教学楼与图书馆校核</title>
     <style>
@@ -106,7 +139,14 @@ def report():
     html+=link("overview","打开三维校园")+'</header><section><h2>01　从南门走向芙蓉广场</h2>'
     html+='<p>两处过水段各保留两侧车道和一条中央步道。图中上方朝广场，浅蓝为原水面，灰色为道路面。原图在部分路面处留有断口。</p><div class="pair">'
     html+=bridge_map(382.9,"gate","靠南门的过水段")+bridge_map(257.5,"plaza","靠广场的过水段")+'</div>'
-    html+='<p>另外两处可查看 '+link("gardenBridge","中央花园步桥")+' 和 '+link("adminBridge","行政楼西南桥")+'。最后四处可能为暗涵，暂时只保留道路。</p>'
+    html+='<p>另可查看 '+link("gardenBridge","中央花园步桥")+' 和 '+link("adminBridge","行政楼西南桥")+'。下列六幅桥面按水口和路面推定，三创段分两幅。现场可能是桥或涵，尚未核实。</p>'
+    html+='<p>'+'　'.join(link(b["id"],b["name"]) for b in spans if b["estimated"])+'</p>'
+    curve = next(b['axisXZ'] for b in spans if b['id']=='zhishan')
+    html+='<h3>新图书馆与青芝河</h3><p class="note">上方朝北。金点为出发位置，白点为终点。浅青色表示根据航拍估算的西岸水面。两图比例不同。</p><div class="pair">'
+    html+=route_map('zhishan','至善桥',curve,320,240)
+    html+=route_map('boardwalk','群芳栈道',meta['plan']['boardwalk'],352,264)+'</div>'
+    html+='<p>'+link('zhishan','至善桥')+'采用图书馆西侧弯道中线。重叠率按 7 米车行带计算，模型总宽含两侧步道。跨度、桥下水线与灯杆间距均为估算。</p>'
+    html+='<p>'+link('boardwalk','群芳栈道')+'沿钟楼一侧河岸进入花园，参照校方位置图和日夜照片建模。图上规划的木栈道与模型过水段分别统计，桥底及净高待核对。</p>'
     html+=table(["模型位置","中心 X / Z（米）","桥面长 × 宽（米）","与道路重叠","定位依据"],rows)
     html+='''<p class="note">中心坐标以项目原点为零，X 向东，Z 向南。长宽为建模取值，不含引坡。重叠率取桥面与 roadArea 的相交面积除以桥面面积，仅反映图层配合程度。名称按附近地标标识，尚未核对正式桥名。</p></section>
     <section><h2>02　教学楼分层</h2><p>用首层轮廓配准各楼，所有楼层共用同一旋转和平移。浅灰显示首层外轮廓，绿色为所选楼层，红棕色为钟楼。上方为北，各楼按同一比例绘制。</p>
@@ -190,17 +230,50 @@ def report():
     html+=table(["三维模型","对照内容","全景照片"],[
         (link(k,label),note,view_link(i))
         for k,label,note,i in comparisons])
-    html+='<p>'+link('04011','融侨文体中心')+'　'+link('residence','学生公寓四区')+'</p>'
+    html+='<p>'+'　'.join(link(key,title) for key,title in [
+        ('04011','融侨文体中心'),('residence','学生公寓四区'),('mingda','明达 5 号楼'),
+        ('dormCourt','明达社区内院'),('rideRoad','1B 路口')])+'</p>'
+    html+='<p>在 1B 路口按 F 上车或下车，也可点「骑行挑战」沿田径场一侧穿过四道光门。明达 5 号楼入口参考校方全景 48，其余宿舍的立面和外廊方向按同类建筑估算。</p>'
     corrected=[escape(b['name']) for b in buildings.values() if b.get('courtyard')]
     html+='<p>公寓上层数据有矩形跨越内院的情况。以下楼栋按总图轮廓保留院落。'+ '、'.join(corrected)+'。</p>'
     html+='''<p class="note">全景取自校方地图关联的公开漫游菜单，另含其他校区及室内场景。三维模型限校本部。屋面弧度、标高、树位、铺装及立面比例按照片和视频估算，部分实景拍摄时间比现状早。</p></section>
-    <section><h2>06　现场补拍清单</h2>
-    <ol><li>先拍南门侧和广场侧两处过水段。每处各拍两个方向的桥头、岸边斜侧面。画面里尽量同时包含栏杆、路缘和水线。</li>
+    <section><h2>06　校内道路与架空通道</h2>
+    <p>两图比例相同，上方为北。灰色是原图路面，绿色是调整后的道路，米色是设备用房。两处弯道根据房屋轮廓和可用空地推定，实际转弯位置待核对。</p><div class="pair">'''
+    solid = unary_union([g for mid,g in raw.items() if mid not in OVERHEAD])
+    updated = carriageway(roads,solid)
+    for (old,new,half),name in zip(BYPASSES,["排涝站","综治实训大楼东设备房"]):
+        center = old.union(new).envelope.centroid
+        window = center.buffer(36, cap_style=3)
+        x,y,r,t = window.bounds
+        assert new.distance(solid) > half and updated.covers(new)
+        html+=f'<figure><svg role="img" aria-label="{name}旁道路" style="background:#eaf1e6" viewBox="{x} {-t} {r-x} {t-y}">'
+        html+=draw(roads.intersection(window),"#b6bbc0")
+        html+=draw(updated.intersection(window),"#458579")
+        html+=draw(new.buffer(.11),"#fff")
+        html+=draw(solid.intersection(window),"#f3d7ac","#935e3d")
+        html+=f'<g transform="translate({x+3} {-y-3})"><rect x="-1" y="-5" width="14" height="6" fill="#ffffff" opacity=".9"/>'
+        html+='<path stroke="#163f35" stroke-width=".35" fill="none" d="M0 -1 V0 H10 V-1"/><text x="5" y="-1.6" font-size="2.6" fill="#143834" text-anchor="middle">10 m</text></g>'
+        html+=f'</svg><figcaption>{name}旁　模型路宽约 {half*2:.1f} 米</figcaption></figure>'
+    html+='</div><p>点地名进入漫游，再按 F 骑行。青芝河步桥可选第三人称，沿花园石径前往晨磬广场。</p>'
+    html+='<p>'+'　'.join(link(key,label) for key,label in [
+        ("pumpBend","排涝站弯道"),("haixiaPass","海峡教学楼连廊下"),("fumoPass","福墨教学楼连廊下"),
+        ("adminPass","行政楼院内通道"),("gardenBridge","青芝河步桥")])+'</p>'
+    html+='''<p class="note">楼间架空和行政楼雨棚净高按模型估算。按 K 拍照时，文件名中的 X、Z 为人物位置或俯视焦点，以米计。</p></section>
+    <section><h2>07　三处田径场</h2><p>点击场名进入校园，选择「跑一圈」。跑圈路线沿第四道中线，圈长为模型路线长度，和比赛距离有区别。</p>'''
+    html+='<p class="note">下图比例相同，上方朝北。金点是起跑位置，浅黄色为跑圈线路。</p><div class="trio">'
+    html+=''.join(route_map(k,t['name'],t['loop'],170,214,True) for k,t in meta['tracks'].items())+'</div>'
+    html+=table(["位置","分道","模拟一圈","场地识别"],[
+        [link(key,t["name"]),str(t["lanes"]),f'{t["length"]:.1f} 米',
+        {"field":"东区 · 草地大场、弯道三角草坪","zhiyuan":"西区 · 红色主席台与蓝色座席、跳远区","aien":"北区 · 三峰膜棚、灰色阶梯看台"}[key]]
+        for key,t in meta["tracks"].items()])
+    html+='''<p class="note">依据校图场地面和白线拟合弯道。主席台参考校运会、法学院运动会及定向赛照片。球网、灯位、座椅和棚顶的尺寸为估算。</p></section>
+    <section><h2>08　现场补拍清单</h2>
+    <ol><li>优先拍三创双幅、图书馆附楼西侧、图书馆北侧、西门旁与花园北水口。从岸边斜拍桥底或涵洞，再从路面拍两端接坡。至善桥可补南北两端各一张。</li>
     <li>再拍教学楼。每栋各拍正面全景、转角、入口楼号和内院。补一张能看清连廊底部和楼层交接的侧照，钟楼最好拍到塔顶。</li>
     <li>用手机 1× 横拍，留原图。注明站在哪里、面朝哪里。有一处已知尺寸就附上，例如地砖边长或两根栏杆立柱的间距。避开人脸、车牌和个人信息。</li></ol></section></html>'''
     OUT.mkdir(exist_ok=True)
     (OUT/"校园校核表.html").write_text(html,encoding="utf-8")
-    print("Verified 12 crossing sites and 18 teaching-floor outlines.")
+    print(f"Verified {len(spans)} crossing decks and 18 teaching-floor outlines.")
 
 
 if __name__=="__main__":

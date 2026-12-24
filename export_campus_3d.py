@@ -46,7 +46,7 @@ from geom_builder import (
     add_realistic_tree,
     add_room_furniture,
     add_stepped_stair,
-    add_street_lamp,
+
     add_wall_segment_with_openings,
     iter_linestrings,
     iter_polygons,
@@ -54,7 +54,12 @@ from geom_builder import (
 from glb_writer import GlbScene
 import campus_details as details
 import crossings
+import west_bank
+import waterfront
+import dining
 import academic
+import teaching
+import residences
 import promenades
 import hotel
 import landmarks
@@ -144,6 +149,8 @@ def resolve_building_appearance(mapid: str, raw_cat: str, style: dict) -> Tuple[
 def register_common_materials(scene: GlbScene, style: dict) -> None:
     details.detail_materials(scene)
     promenades.register(scene)
+    teaching.register(scene)
+    residences.register(scene)
     landmarks.register(scene)
     scene.add_material("lab_recess", (.27,.29,.29,1), roughness=.71)
     scene.add_material("lab_glass", (.085,.174,.221,1), roughness=.24)
@@ -158,6 +165,7 @@ def register_common_materials(scene: GlbScene, style: dict) -> None:
     scene.add_material("road_asphalt", (0.32, 0.34, 0.37, 1.0), roughness=0.88)
     scene.add_material("env_road_asphalt", (0.48, 0.50, 0.53, 1.0), roughness=0.90)
     scene.add_material("road_marking", (0.95, 0.95, 0.93, 1.0), roughness=0.70)
+    scene.add_material("road_marking_yellow", (.91, .63, .16, 1.0), roughness=.76)
     scene.add_material("parking_pad", (0.50, 0.51, 0.49, 1.0), roughness=0.90)
     scene.add_material("track_red", (0.74, 0.30, 0.23, 1.0), roughness=0.84)
     scene.add_material("court_turf", (0.29, 0.62, 0.35, 1.0), roughness=0.90)
@@ -461,6 +469,8 @@ def export_exterior(
                 yzdm_polys.append(g)
         if yzdm_polys:
             y_merged = unary_union(yzdm_polys).simplify(0.15, preserve_topology=True)
+            if water_union is not None:
+                y_merged = y_merged.difference(water_union.intersection(crossings.KEEP_CLEAR.buffer(8)))
             add_flat_polygon(m_plazas, "yzdm_plaza", y_merged, y_val=0.075, up=True, uv_scale=0.22)
 
     # 5. Roads, perimeter roads (separate node), sidewalks, lane markings, street lamps & 3D bridges
@@ -468,6 +478,7 @@ def export_exterior(
     m_roads = scene.create_mesh("Campus_Roads")
     m_lamps = scene.create_mesh("Campus_StreetLamps")
     m_bridges = scene.create_mesh("Campus_Bridges")
+    boardwalk = waterfront.build(scene)
 
     parking = []
     road_buffers = []
@@ -478,6 +489,7 @@ def export_exterior(
     for crossing in crossings.DECKS:
         crossings.build_bridge(m_bridges, crossing)
     bridge_count = len(crossings.DECKS)
+    crossings.avenue_details(m_roads)
     for lane in crossings.LANES:
         road_lines_for_trees.append((lane, 4.7))
         for d in range(1, int(lane.length)-3, 6):
@@ -487,6 +499,7 @@ def export_exterior(
     road_lines_for_trees.extend((b["line"], b["width"]/2) for b in crossings.CROSSINGS[6:])
 
     er_bufs = []
+    env_roads = Polygon()
     er_path = os.path.join(data_dir, "envRoads.geojson")
     if os.path.exists(er_path) and campus_poly is not None:
         erd = json.load(open(er_path, encoding="utf-8"))
@@ -518,6 +531,23 @@ def export_exterior(
             if g and not g.is_empty:
                 road_buffers.append(g)
 
+    # Keep the detailed roadArea outline where the route graph drifts into
+    # courtyards or runs parallel to an already surveyed paved surface.
+    road_buffers.append(teaching.FIELD_ASPHALT)
+    surveyed = unary_union(road_buffers)
+    survey_band = surveyed.buffer(.45)
+    survey_interior = surveyed.buffer(-1.72)
+    dorms = unary_union([geojson_to_metric_shape(f["geometry"]) for f in
+        json.load(open(os.path.join(data_dir,"buildings.geojson"),encoding="utf-8"))["features"]
+        if f["properties"].get("cat")=="dorm"])
+    for axis in residences.SPINES:
+        for ls in iter_linestrings(axis.intersection(survey_interior)):
+            if ls.length<6:
+                continue
+            road_lines_for_trees.append((ls,3.1))
+            for d in range(3,int(ls.length)-4,6):
+                add_box(m_roads,'road_marking',ls.interpolate(d).coords[0],
+                        ls.interpolate(d+2.4).coords[0],.12,.134,.148)
     park_paths = []
     roads_data = json.load(open(os.path.join(data_dir, "roads.geojson"), encoding="utf-8"))
     seen_roads = set()
@@ -527,6 +557,18 @@ def export_exterior(
             continue
         seen_roads.add(g)
         g = g.difference(crossings.SURFACE_ONLY).difference(promenades.SURFACE_ONLY)
+        if g.intersects(teaching.FIELD_ZONE):
+            # Preserve the east-west junction and terminate the obsolete
+            # parallel route at the southern fork.
+            if 390 < -g.centroid.y < 401 and g.bounds[2]>436 and g.bounds[0]<390:
+                g=LineString([(363.7,-396.8),(409,-395.85),(435,-395.1)])
+            else:
+                g = g.difference(teaching.FIELD_ZONE)
+        if not g.is_empty and (f.get('properties') or {}).get('fclass')=='residential':
+            if g.intersection(dorms).length>3:
+                continue
+            if not (300<g.centroid.y<316 and g.bounds[2]-g.bounds[0]>40):
+                g=g.difference(residences.ROUTE_CUT)
         if g.is_empty:
             continue
         fclass = (f.get("properties") or {}).get("fclass", "residential")
@@ -536,9 +578,15 @@ def export_exterior(
             road_lines_for_trees.extend((ls,2.3) for ls in iter_linestrings(g))
             continue
         half_w = ROAD_WIDTHS.get(fclass, 4.0) * 0.5
-        road_buffers.append(g.buffer(half_w, cap_style=2, join_style=2, quad_segs=3))
+        strip=g.buffer(half_w,cap_style=2,join_style=1,quad_segs=4)
+        # Do not widen narrow streets by overlaying a second off-axis strip.
+        # Keep isolated route segments where no surveyed road exists.
+        mapped = fclass=='residential' and survey_band.covers(g) and surveyed.intersects(g)
+        if not mapped:
+            road_buffers.append(strip)
         if fclass in ("motorway", "tertiary", "residential"):
-            sidewalk_buffers.append(g.buffer(half_w + 1.25, cap_style=2, join_style=2, quad_segs=2))
+            if not mapped:
+                sidewalk_buffers.append(strip.buffer(1.25,quad_segs=3))
 
         for ls in iter_linestrings(g):
             L = ls.length
@@ -551,7 +599,8 @@ def export_exterior(
                 while d + 2.4 < L:
                     p_a = ls.interpolate(d)
                     p_b = ls.interpolate(d + 2.4)
-                    add_box(m_roads, "road_marking", (p_a.x, p_a.y), (p_b.x, p_b.y), 0.14, 0.140, 0.152)
+                    if not mapped or survey_interior.covers(LineString([p_a,p_b])):
+                        add_box(m_roads, "road_marking", (p_a.x, p_a.y), (p_b.x, p_b.y), 0.14, 0.140, 0.152)
                     d += 6.2
 
                 d_lamp = 10.0
@@ -565,21 +614,21 @@ def export_exterior(
                         pm = ls.interpolate(d_lamp)
                         lx, ly = pm.x + nx * (half_w + 0.8), pm.y + ny * (half_w + 0.8)
                         in_water = water_union is not None and water_union.contains(Point(lx, ly))
-                        if not in_water and all(math.hypot(lx - q[0], ly - q[1]) >= 26.0 for q in lamp_placed_2d):
+                        if not in_water and surveyed.distance(Point(lx,ly))>.25 and all(math.hypot(lx - q[0], ly - q[1]) >= 26.0 for q in lamp_placed_2d):
                             add_street_lamp(m_lamps, "lamp_pole", "lamp_glow", lx, ly, -nx, -ny, y_ground=0.10)
                             lamp_placed_2d.append((lx, ly))
                             lamp_positions.append([round(lx, 2), 4.60, round(-ly, 2)])
                     d_lamp += 32.0
 
-    road_lines_for_trees.extend([(promenades.CLOCK_ROAD,3.1),(promenades.INNER_ARC,10.5)])
+    road_lines_for_trees.extend([(promenades.CLOCK_ROAD,3.1),(promenades.INNER_ARC,10.5),(teaching.FIELD_LANE,3.48)])
     # The garden paths and the area layer overlap. Clip both at the bridge heads.
     roads_merged = None
     paths = Polygon()
     if sidewalk_buffers:
-        sw_merged = unary_union(sidewalk_buffers).simplify(0.2, preserve_topology=True)
+        sw_merged = unary_union(sidewalk_buffers+[surveyed.buffer(1.14)]).difference(teaching.VERGES).difference(dorms).simplify(.12)
         add_flat_polygon(m_roads, "road_sidewalk", sw_merged, y_val=0.095, up=True, uv_scale=0.35)
     if road_buffers:
-        roads_merged = unary_union(road_buffers).simplify(0.15, preserve_topology=True)
+        roads_merged = unary_union(road_buffers).simplify(0.15, preserve_topology=True).difference(dorms)
         roads_merged, paths = promenades.road_surfaces(scene.create_mesh("Teaching_Promenade"),roads_merged)
         central_lawn = Point(138,-243).buffer(123).difference(crossings.KEEP_CLEAR)
         walks = unary_union(park_paths + [roads_merged.intersection(central_lawn)])
@@ -726,8 +775,7 @@ def export_exterior(
             rtype="hip_skyblue"
             skey="library_old"
             building_meta[-1].update(style=skey,roof=rtype,octagon_count=2)
-        if skey=="dorm":
-            landmarks.apartment(m_bldgs,g,render_h,floors)
+
         if mid=="04013":
             with open(os.path.join(data_dir,"floors",mid+".json"),encoding="utf-8") as f:
                 storeys,_ = align_floors(json.load(f),g)
@@ -770,6 +818,9 @@ def export_exterior(
                     has_tiers=False
                     building_meta[-1].update(courtyard=True, footprint_basis="buildings.geojson")
                     break
+        if skey=="dorm":
+            building_meta[-1].update(residences.build(target_mesh,mid,g,render_h,floors))
+            continue
         if not has_tiers:
             details.building_trim(target_mesh, g, skey, render_h, base_h)
         if has_tiers:
@@ -857,7 +908,7 @@ def export_exterior(
             ex, ny = to_enu(*geom["coordinates"][:2])
             if paths.distance(Point(ex,ny))<1.2 or roads_merged.distance(Point(ex,ny))<.8:
                 continue
-            if crossings.KEEP_CLEAR.contains(Point(ex,ny)) or hotel.APPROACH.contains(Point(ex,ny)):
+            if crossings.KEEP_CLEAR.contains(Point(ex,ny)) or hotel.APPROACH.contains(Point(ex,ny)) or waterfront.CLEAR.contains(Point(ex,ny)):
                 continue
             scale = 0.90 + ((idx * 37) % 100) / 220.0
             add_realistic_tree(
@@ -866,7 +917,7 @@ def export_exterior(
             tree_pts.append((ex, ny))
 
     # Build fast spatial exclusion mask so procedural treeline never spawns inside buildings/roads/water/courts
-    excl_parts = [paths.buffer(.8),crossings.KEEP_CLEAR,hotel.APPROACH] + [g.buffer(2.8) for g in bldg_geom_by_id.values()]
+    excl_parts = [paths.buffer(.8),crossings.KEEP_CLEAR,hotel.APPROACH,waterfront.CLEAR,dining.APRON] + [g.buffer(2.8) for g in bldg_geom_by_id.values()]
     if roads_merged is not None:
         excl_parts.append(roads_merged.buffer(1.4))
     if water_union is not None:
@@ -958,9 +1009,14 @@ def export_exterior(
         excl_parts.extend(p.buffer(1.8) for p in details.entrance_court(m_plazas))
     planted = details.planting(campus_poly, unary_union(excl_parts), water_union,
                               road_lines_for_trees, tree_pts) if campus_poly is not None else []
+    directories = teaching.streets(scene.create_mesh("Teaching_Forecourt"),promenades.INNER_ARC,planted)
+    planted=[t for t in planted if not residences.APRON.contains(Point(t[0],-t[1]))]
+    for sign in (-1,1):
+        for i,k in enumerate([.69,.82,.65]):
+            planted.append([round(-264.33+sign*(8.35+i*5.03),2),-796.48-.37*i,k,4])
     if "04063" in indoor_set:
         # Trees flanking the sculpture, placed outside both traffic lanes.
-        for u,scale in [(-31,.83),(-21,.96),(0,1.05),(10,.91)]:
+        for u,scale in details.LIBRARY_BEDS:
             x,y=details.lib_point(u,2.5)
             planted=[tree for tree in planted if math.hypot(tree[0]-x,tree[1]+y)>4.5]
             planted.append([round(x,2),round(-y,2),scale,4])
@@ -979,15 +1035,19 @@ def export_exterior(
             x,y=details.lib_point(u,v)
             planted.append([round(x,2),round(-y,2),.92,4])
     plan = {
+        "boardwalk": boardwalk,
         "land": details.outline_data(campus_poly, 3) if campus_poly is not None else [],
         "water": details.outline_data(water_union, 2) if water_union is not None else [],
         "buildings": [p for g in bldg_geom_by_id.values() for p in details.outline_data(g, 2)],
         "roads": [[[round(x), round(-y)] for x,y in ls.simplify(2).coords]
                   for ls, hw in road_lines_for_trees if hw >= 2.6],
+        "paths": [[[round(x), round(-y)] for x,y in ls.simplify(1.3).coords]
+                  for ls in axes if ls.length > 5 and paths.covers(ls.interpolate(.5, normalized=True))],
     }
     stats = scene.write_glb(out_path)
     extra_summary = {
         "planting": planted,
+        "teaching_directories": directories,
         "outer_groves": details.outer_groves(campus_poly, bldg_geom_by_id.values(), all_water_polys, er_bufs)
                         if campus_poly is not None else [],
         "plan": plan,
@@ -1064,6 +1124,7 @@ def export_indoor_building(
     bldg_info: dict,
     bldg_footprint_geom,
     style: dict,
+    circulation=None,
 ) -> dict:
     scene = GlbScene()
     register_common_materials(scene, style)
@@ -1104,11 +1165,12 @@ def export_indoor_building(
     source_areas = {str(k):round(unary_union(v).area,1) for k,v in floors_by_lv.items()}
     court_area = None
     if mapid in academic.TEACH:
-        court_area = academic.open_court(mapid, floors_by_lv, rooms_by_lv,
+        court_area = getattr(circulation, "open_court", academic.open_court)(mapid, floors_by_lv, rooms_by_lv,
                                           scene.create_mesh(f"B{mapid}_L1_Court"))
     promenades.passage_floors(mapid,floors_by_lv,rooms_by_lv)
     tower = unary_union(floors_by_lv[7]).buffer(.28) if mapid=="04001" else None
-    stairs_by_lv, inferred = details.fit_stairs(stairs_by_lv, floors_by_lv, rooms_by_lv)
+    layout = circulation or details
+    stairs_by_lv, inferred = layout.fit_stairs(stairs_by_lv, floors_by_lv, rooms_by_lv)
     levels = sorted(floors_by_lv.keys())
     above_levels = [lv for lv in levels if lv >= 1]
     n_above = max(len(above_levels), 1)
@@ -1156,7 +1218,7 @@ def export_indoor_building(
         slab_geom = fl_union
         prev_lv = lv - 1 if lv != 1 else -1
         if prev_lv in stairs_by_lv and lv > min(levels):
-            stair_holes = [p.buffer(0.08) for _, p, _ in stairs_by_lv[prev_lv]]
+            stair_holes = [p.buffer(0 if circulation else 0.08) for _, p, _ in stairs_by_lv[prev_lv]]
             if stair_holes:
                 cut_slab = fl_union.difference(unary_union(stair_holes))
                 if not cut_slab.is_empty:
@@ -1193,9 +1255,20 @@ def export_indoor_building(
             corridor_geom = fl_union
         corridor_buf = corridor_geom.buffer(0.32) if not corridor_geom.is_empty else fl_union.buffer(0.1)
 
+        if circulation:
+            corridor_geom = circulation.level(lv, corridor_geom)
+            corridor_buf = corridor_geom.buffer(0.15)
+
         # 2. Exterior walls + ground entrances + daylight windows
         m_ext = scene.create_mesh(f"B{mapid}_L{lv}_ExtWalls")
         m_glass = scene.create_mesh(f"B{mapid}_L{lv}_Glass")
+        if circulation:
+            circulation.arcade(m_ext, lv, y0, y1)
+        if mapid in academic.TEACH and 1<=lv<=4:
+            teaching.front(m_ext,m_glass,mapid,lv,y0,y1)
+            if lv==3 and mapid in promenades.LINKS:
+                teaching.gallery_windows(m_ext,m_glass,promenades.LINKS[mapid],y0,y1,
+                                         7 if mapid=="04001" else 6)
         ext_boundary_lines = []
         entrance_candidates = []
         simplified_fl_polys = []
@@ -1214,7 +1287,7 @@ def export_indoor_building(
                     p0 = (coords[si][0], coords[si][1])
                     p1 = (coords[si + 1][0], coords[si + 1][1])
                     seg_len = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
-                    if promenades.in_arcade(mapid,p0,p1,lv):
+                    if promenades.in_arcade(mapid,p0,p1,lv) or (circulation and circulation.open_edge(p0,p1)):
                         continue
                     if seg_len < 3.2 or academic.connector_opening(mapid,p0,p1,lv) is not None:
                         continue
@@ -1274,7 +1347,7 @@ def export_indoor_building(
         win_sill = 0.72 if mapid in ("04063", "04061") else 0.94
         win_head = min(clear_top - y0 - 0.42, 3.52)
         door_head_main = min(clear_top - y0 - 0.22, 2.80)
-        lv_ext_mat = "ext_wall_library" if (mapid in academic.TEACH and lv == 1) else ext_wall_mat
+        lv_ext_mat = ext_wall_mat
 
         for pi, sp in enumerate(simplified_fl_polys):
             rings = [sp.exterior] + list(sp.interiors)
@@ -1286,7 +1359,9 @@ def export_indoor_building(
                     seg_len = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
                     if seg_len < 0.08:
                         continue
-                    if promenades.in_arcade(mapid,p0,p1,lv):
+                    if promenades.in_arcade(mapid,p0,p1,lv) or (circulation and circulation.open_edge(p0,p1)):
+                        continue
+                    if teaching.is_loggia(mapid,p0,p1,lv):
                         continue
                     if tower is not None and tower.covers(LineString([p0,p1])):
                         # Broad ochre panels and narrow glazed corners continue
@@ -1313,8 +1388,8 @@ def export_indoor_building(
                     if passage is None and lv >= 1 and seg_len >= 3.0 and win_head > win_sill + 0.6:
                         margin = 0.60
                         usable = seg_len - 2 * margin
-                        teaching = mapid in academic.TEACH
-                        n_wins = max(1, round(usable/3.48) if teaching else int(usable//4.2))
+                        is_teach = mapid in academic.TEACH
+                        n_wins = max(1, round(usable/3.48) if is_teach else int(usable//4.2))
                         bay = usable / n_wins
                         for wi in range(n_wins):
                             wu0 = margin + wi * bay + 0.22
@@ -1325,7 +1400,7 @@ def export_indoor_building(
                                 openings.append((wu0, wu1, win_sill, win_head))
                                 gp0 = (p0[0] + ux * wu0, p0[1] + uy * wu0)
                                 gp1 = (p0[0] + ux * wu1, p0[1] + uy * wu1)
-                                add_box(m_glass, "glass_teal" if teaching else "window_glass",
+                                add_box(m_glass, "glass_teal" if is_teach else "window_glass",
                                         gp0, gp1, 0.04, y0 + win_sill, y0 + win_head)
 
                                 # Projecting sill and dark mullion shade the glazing at street level.
@@ -1333,10 +1408,12 @@ def export_indoor_building(
                                 if mapid in academic.TEACH:
                                     add_box(m_ext,"cream_stone",gp0,gp1,.135,y0+win_head-.51,y0+win_head-.43)
                                 mu = (wu0+wu1)/2
-                                add_box(m_ext, "cream_stone" if teaching else "bronze", (p0[0]+ux*(mu-0.055), p0[1]+uy*(mu-0.055)),
+                                add_box(m_ext, "cream_stone" if is_teach else "bronze", (p0[0]+ux*(mu-0.055), p0[1]+uy*(mu-0.055)),
                                         (p0[0]+ux*(mu+0.055), p0[1]+uy*(mu+0.055)),
                                         0.18, y0+win_sill, y0+win_head)
                     if ri == 0 and lv >= 1 and seg_len >= 2.4:
+                        if mapid in academic.TEACH and lv==1:
+                            teaching.plinth(m_ext,p0,p1,openings,y0)
                         add_box(m_ext, "limestone", p0, p1, 0.76, clear_top-0.10, y1+0.03)
                         if (mapid in academic.TEACH or mapid=="04061") and seg_len > 6 and passage is None:
                             count = max(1, round(seg_len/6))
@@ -1401,7 +1478,8 @@ def export_indoor_building(
             if sp.is_empty or not isinstance(sp, Polygon):
                 sp = orient(rp, sign=1.0)
 
-            door_hit = _find_corridor_doorway_on_room(sp, corridor_buf, ext_boundary_buf, door_width=1.28)
+            door_hit = (circulation.door(sp, props, ext_boundary_buf) if circulation else
+                        _find_corridor_doorway_on_room(sp, corridor_buf, ext_boundary_buf, door_width=1.28))
             door_edge_idx = -1
             door_opening = None
             door_pos_3d = None
@@ -1437,7 +1515,9 @@ def export_indoor_building(
                     y0=y0,
                     y1=clear_top,
                     thickness=0.14,
-                    openings=[door_opening] if is_door_edge else [],
+                    openings=([door_opening] if is_door_edge else
+                              circulation.sidelight(m_int, props, p0, p1, y0, sp, door_hit)
+                              if circulation else []),
                     baseboard_mat="baseboard_dark",
                     door_leaf_mat="door_wood" if is_door_edge else None,
                     door_swing_inward=1.0,
@@ -1445,7 +1525,10 @@ def export_indoor_building(
 
             lobby = (mapid=="04063" and lv==1 and sp.area>850 and
                      sp.intersects(promenades.lib_box(-35,42,14,53)))
-            if lv >= 1 and not lobby and (mapid not in academic.TEACH or (
+            sample_no = props.get("no")
+            if mapid in academic.TEACH and lv==1 and sample_no in teaching.SAMPLES:
+                total_furniture += teaching.classroom(m_furn,sample_no,y0,door_xy if circulation else None)
+            elif lv >= 1 and not lobby and (mapid not in academic.TEACH or (
                     not props.get("name") and str(props.get("no") or "")[1:2] in ("A","B","C"))):
                 total_furniture += add_room_furniture(
                     m_furn, sp, y0, door_xy, bldg_kind=furn_kind, room_name=label_str
@@ -1481,7 +1564,13 @@ def export_indoor_building(
         # 4. Recessed corridor ceiling LED strips
         if lv >= 1:
             m_lights = scene.create_mesh(f"B{mapid}_L{lv}_Lights")
-            total_lights += add_corridor_ceiling_lights(m_lights, "ceiling_light", corridor_geom, clear_top, spacing=7.5)
+            lit = corridor_geom
+            if lv==1 and mapid in promenades.BAYS:
+                lit = lit.difference(promenades.BAYS[mapid])
+            total_lights += add_corridor_ceiling_lights(m_lights, "ceiling_light", lit, clear_top, spacing=7.5)
+
+        if circulation and lv == 6:
+            circulation.guards(scene.create_mesh(f"B{mapid}_L{lv}_Stairs"), y0)
 
         # 5. Walkable 3D stepped stairs + handrails
         next_lv = lv + 1 if lv != -1 else 1
@@ -1489,7 +1578,7 @@ def export_indoor_building(
             m_stairs = scene.create_mesh(f"B{mapid}_L{lv}_Stairs")
             y_next = level_y(next_lv)
             for _, spoly, treads_m in stairs_by_lv[lv]:
-                sinfo = add_stepped_stair(
+                sinfo = (circulation.build if circulation else add_stepped_stair)(
                     m_stairs, "stair_step", "handrail_metal", spoly, treads_m, y0, y_next
                 )
                 if sinfo:
@@ -1694,6 +1783,7 @@ def main() -> None:
         "version": 8,
         "crossings": crossings.records(),
         "planting": ext_extra["planting"],
+        "teaching_directories": ext_extra["teaching_directories"],
         "outer_groves": ext_extra["outer_groves"],
         "plan": ext_extra["plan"],
         "origin": {

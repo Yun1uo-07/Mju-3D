@@ -1,0 +1,195 @@
+import * as T from 'three'
+import {createStudent} from './student.js'
+import {makeRoom,makeRunners} from './classmates.js'
+
+const stops=[
+ ['gate','南门','小禾','初遇','第一次来？一起拍张入校照吧。把红色校名放进画面，我站旁边。','photo'],
+ ['furong','芙蓉广场','阿榕','照面','旗杆前等你的就是我，隔着广场也能认出来。挥个手打声招呼吧。','wave'],
+ ['gallery','风雨连廊','梨子','檐下','雨天我最喜欢这段连廊。试着把廊柱和背后的光一起拍进去。','photo'],
+ ['clock','教学楼钟楼','余声','听钟','先别低头看手机，抬头找找钟楼。能帮我拍下塔顶吗？','photo'],
+ ['boxue','新图书馆','知秋','晚读','傍晚在馆前等朋友时，玻璃会映出暖色。换到黄昏，再来拍一张。','dusk'],
+ ['boardwalk','群芳栈道','青竹','水岸','在这段水边停一下，顺着栈道望过去。留一张带着水光的照片吧。','photo'],
+ ['field','致强田径场','林野','追风','顺着直道往前跑 30 米。我来计时，骑车可不算哦。','run'],
+ ['04047','第四食堂','可可','开饭','下课一起吃饭吗？我在门口，朝我挥挥手就一起走。','wave'],
+ ['mingda','明达社区','程澈','归途','今天逛得怎么样？把宿舍楼拍下来，留作这一天的最后一张吧。','photo']
+]
+const $=id=>document.getElementById(id),vec=a=>new T.Vector3(...a)
+const key='mju-life.album.1'
+const label={photo:'接下拍照',dusk:'接下拍照',wave:'打声招呼',run:'准备起跑'}
+export function createLife({scene,walker,camera,meta,light,views,canvas,go,tell,quality}) {
+  const places=stops.map(([id,title,who,stamp,line,kind],i)=>{
+    const start=vec(views[id].spawn),target=vec(views[id].pin)
+    const f=target.clone().sub(start).setY(0).normalize()
+    const at=start.clone().addScaledVector(f,id==='gate'?3.1:2.1)
+    const side=id==='boardwalk'?.84:id==='gate'?(camera.aspect<.78?1.62:2.45):1.38
+    at.x-=f.z*side;at.z+=f.x*side
+    return {id,title,who,stamp,line,kind,start,target,f,at,i}
+  })
+  const runners=makeRunners(scene,meta,walker,light), room=makeRoom(scene,walker,light)
+  let partner='',paired=false
+  try{if(localStorage.getItem('mju-life.pair')==='1')partner='同游纪念'}catch{}
+  let album={},near,task,action,lastGreeting=0,high=false,runTime=0,started=false,progress=0
+  const modal=$('diary'),body=$('pages'),aim=new T.Vector3(),ray=new T.Vector3(),offset=new T.Vector3()
+  try{
+    const data=JSON.parse(localStorage.getItem(key)||'{}')
+    for(const {id} of places)if(data[id] && (data[id]===true||/^data:image\/jpeg;base64,[a-zA-Z0-9+/=]+$/.test(data[id])))album[id]=data[id]
+  }catch{}
+  const count=()=>Object.keys(album).length
+  function update(){ $('collected').textContent=count()===9?'全收集':count()+' / 9' }
+  update()
+  function panel(html){
+    document.body.classList.remove('clean')
+    body.innerHTML=html
+    if(!modal.open)modal.showModal()
+    modal.scrollTop=0
+  }
+  function close(){if(modal.open)modal.close();document.activeElement?.blur()}
+  $('close-life').onclick=close
+  modal.onclick=e=>{if(e.target===modal)close()}
+  function travel(id){
+    task=null;near=null;action=null;close()
+    go(id)
+  }
+  function journal(){
+    const options=[['day','晴天'],['sunset','黄昏'],['night','夜晚']]
+    const current=document.querySelector('[data-time].active')?.dataset.time
+    panel('<small>MINJIANG  /  01</small><h2>'+(count()===9?'山水闽大 · 足迹满册':'同游手帐')+'<em>'+count()+' / 9</em></h2>'+
+      '<section class="cards">'+places.map(p=>'<button data-trip="'+p.id+'" class="'+(album[p.id]?'stamped':'')+'"><b>'+(album[p.id]?'✓':('0'+(p.i+1)))+'</b>'+p.title+'</button>').join('')+'</section>'+
+      '<div class="lightstrip">'+options.map(([id,name])=>'<button data-sky="'+id+'" class="'+(current===id?'chosen':'')+'">'+name+'</button>').join('')+'<button id="skin">'+(walker.skin==='mascot'?'换同学':'换小黄')+'</button><button id="quality">'+(high?'精细画质':'自动画质')+'</button></div>'+
+      '<div style="display:flex;gap:6px;align-items:center"><button id="hallVisit" style="color:#fff;background:#136257;border-radius:9px;font:inherit;white-space:nowrap;padding:9px 12px">进大厅</button>'+
+      '<select aria-label="实拍点、生活区和河岸" id="quarters" style="width:100%;font:inherit;background:#eef4ef;color:#184e45;border:0;border-radius:10px;padding:9px;margin:7px 0"><option value="">去实拍点、宿舍或食堂…</option>'+['trackGate','schoolHall1','schoolHall2','schoolHall3','furongWater','furongSign',...Object.keys(views).filter(k=>k.startsWith('pic')),'zhishan','boardwalk','riverEast','riverBank',...Object.keys(meta.quarters).sort((a,b)=>(meta.quarters[b].typ==="meal")-(meta.quarters[a].typ==="meal")||a.localeCompare(b))].map(k=>'<option value="'+k+'">'+(k==='04015'?'一区二 · 立德2号楼（一堂侧）':meta.quarters[k]?.name||views[k].name)+'</option>').join('')+'</select></div>'+
+      '<div class="shortcuts"><button data-trip="zhiyuan">致远跑道</button><button data-trip="aien">爱恩跑道</button><button id="race">骑行计时</button><button id="album">相册</button></div>'+
+      (room?'<div class="mates">'+room.status()+' '+room.poses.map(p=>'<button data-peer="'+p.slot+'">会合 · '+room.names[p.slot]+'</button>').join('')+'</div><p class="pair">'+(partner?'✓ 双人印章 · 同游纪念':'相距六米内，同时挥手收集双人印章。')+'</p>':partner?'<p class="pair">✓ 双人印章 · 同游纪念</p>':'')+
+      (matchMedia('(pointer: coarse)').matches?'<p class="tip">点地点出发，拖动转向。靠近同学后点对话。</p>':'<p class="tip">选地点直接出发　·　拖动转向<br>WASD 移动　Shift 跑　F 骑车　V 视角<br>E 对话　G 挥手　B 换角色　K 拍照　J 手帐　H 隐藏</p>'))
+    const house=walker.room?.h.id||(walker.origin==='pic121'?'04017':walker.origin?.replace(/^(?:lobby|pic116_)/,''))
+    const entry=meta.lobbies[house]?house:'04056'
+    const visit=$('hallVisit')
+    visit.textContent='进'+meta.quarters[entry].name.replace('号楼','')+'大厅'
+    visit.onclick=()=>travel('lobby'+entry)
+    $('quarters').onchange=e=>{if(e.target.value)travel(e.target.value)}
+    body.querySelectorAll('[data-trip]').forEach(b=>b.onclick=()=>travel(b.dataset.trip))
+    body.querySelectorAll('[data-peer]').forEach(b=>b.onclick=()=>{
+      const p=room.poses.find(p=>p.slot===Number(b.dataset.peer))
+      if(!p)return journal()
+      const loc=new T.Vector3(p.x,p.y,p.z)
+      const closest=places.reduce((a,b)=>a.start.distanceTo(loc)<b.start.distanceTo(loc)?a:b)
+      travel(closest.id);tell('已到最近会合点 · '+closest.title)
+    })
+    body.querySelectorAll('[data-sky]').forEach(b=>b.onclick=()=>{sun(b.dataset.sky);close()})
+    $('skin').onclick=()=>{close();walker.switchSkin()}
+    $('quality').onclick=()=>{high=!high;quality(high);journal()}
+    $('album').onclick=photos
+    $('race').onclick=()=>{close();task=null;go('rideRoad',true)}
+  }
+  function sun(value){document.querySelector('[data-time="'+value+'"]').click()}
+  function photos(){
+    panel('<small>MINJIANG  /  02</small><h2>我的足迹</h2><section class="memories">'+places.filter(p=>album[p.id]).map(p=>
+      '<figure>'+(album[p.id]===true?'':('<a download="闽大-'+p.title+'.jpg" href="'+album[p.id]+'"><img src="'+album[p.id]+'"></a>'))+'<figcaption>'+p.title+' · '+p.stamp+'</figcaption></figure>').join('')+'</section>'+
+      '<p class="tip">'+(count()?'点照片保存到本机。':'找同学聊聊，带回第一枚印章。')+'</p><button id="backlife" class="go">回手帐</button>')
+    $('backlife').onclick=journal
+  }
+  function speak(p){
+    panel('<small>校园伙伴　/　'+p.title+'</small><h2>'+p.who+'<em>'+p.stamp+'</em></h2><p>'+p.line+'</p><button class="go" id="accept">'+(album[p.id]?'再来一次':label[p.kind])+'</button>')
+    $('accept').onclick=()=>{close();task=p;runTime=progress=0;started=false;lastGreeting=performance.now()+1800}
+  }
+  function award(image=true){
+    const p=task
+    if(!p)return
+    album[p.id]=image;task=null;update()
+    let msg=count()===9?'足迹满册 · 山水闽大':'获得「'+p.stamp+'」　'+count()+' / 9'
+    try{localStorage.setItem(key,JSON.stringify(album))}catch{msg+=' · 仅本次有效'}
+    tell(msg+(p.kind==='run'?'　'+runTime.toFixed(1)+' 秒':''),2900)
+  }
+  function photo(){
+    if(!walker.active||!task||!['photo','dusk'].includes(task.kind))return false
+    if(task.kind==='dusk'&&!document.querySelector('[data-time="sunset"].active')){sun('sunset');return true}
+    const cos=camera.getWorldDirection(aim).dot(ray.copy(task.target).sub(camera.position).normalize())
+    if(cos<.922||walker.position.distanceTo(task.start)>24){tell('回到'+task.title+'，对准'+(task.id==='clock'?'塔顶':task.title));return true}
+    const pic=document.createElement('canvas');pic.width=640;pic.height=Math.round(640*canvas.height/canvas.width)
+    pic.getContext('2d').drawImage(canvas,0,0,pic.width,pic.height)
+    award(pic.toDataURL('image/jpeg',.86));return true
+  }
+  function wave(){
+    if(walker.riding)return tell('先停好车再挥手')
+    walker.wave();lastGreeting=performance.now()+2400
+    if(task?.kind==='wave'&&near===task)award()
+  }
+  function shortcut(e){
+    if(e.altKey||e.ctrlKey||e.metaKey||e.repeat||e.target.matches?.('input,textarea,select'))return
+    if(modal.open){if(e.code==='KeyJ')close();return}
+    if(!walker.active)return
+    if(e.code==='KeyJ')journal()
+    if(e.code==='KeyE'&&action)action()
+    if(e.code==='KeyG')wave()
+    if(e.code==='KeyB')walker.switchSkin()
+  }
+  $('book').onclick=journal;$('social').onclick=wave;$('interact').onclick=()=>action?.()
+  window.addEventListener('keydown',shortcut)
+  function hint(k,name,on){
+    const button=$('interact')
+    action=on
+    button.hidden=!name
+    if(name&&button.textContent!==k+name)button.innerHTML='<kbd>'+k+'</kbd>'+name
+  }
+  function tick(dt,now) {
+    room?.tick(dt,now)
+    if(room){const s=room.status();if($('crowd').textContent!==s)$('crowd').textContent=s}
+    if(room&&walker.active){
+      const friend=room.poses.find(p=>p.w&&!p.b&&walker.position.distanceToSquared(p)<36)
+      const together=!!friend&&walker.greeting
+      if(together&&!paired){
+        partner='同游纪念'
+        try{localStorage.setItem('mju-life.pair','1')}catch{}
+        tell('与'+room.names[friend.slot]+'碰面 · 获得「同游纪念」',3100)
+      }else if(friend&&!paired&&!walker.greeting&&now-lastGreeting>3600){
+        tell(room.names[friend.slot]+'向你挥手啦 · G 回应',1400)
+        lastGreeting=now
+      }
+      paired=together
+    }
+    runners(dt,camera)
+    if(!walker.active){task=null;near=null}
+    let local=null
+    for(const p of places) {
+      const d=p.at.distanceTo(walker.position)
+      if(walker.active&&d<45){
+        if(!p.model){
+          p.at.y=walker.groundAt(p.at)
+          p.model=createStudent(scene,p.i+1,true)
+          p.model.root.position.copy(p.at);p.model.root.name='校园伙伴 · '+p.who
+        }
+        const a=p.model
+        a.root.visible=d>.42
+        const target=d<10?walker.position:p.start
+        a.root.rotation.y=Math.atan2(p.at.x-target.x,p.at.z-target.z)
+        if(d<5.6 && Math.abs(walker.position.y-p.at.y)<1.5){
+          local=p
+          if(near!==p)lastGreeting=now+1750
+        }
+        a.wave(dt,now/1000,local===p&&now<lastGreeting)
+        a.shadePose(light.dir,light.daylight)
+      }else if(p.model?.root.visible){p.model.root.visible=false;p.model.shadePose(light.dir,false)}
+    }
+    near=local
+    if(!walker.active)return
+    if(task&&(task.start.distanceTo(walker.position)>(task.kind==='run'?60:28)||walker.riding))task=null
+    if(task){
+      const p=task
+      if(p.kind==='wave'){if(near===p)hint('G','朝'+p.who+'挥手',wave);else hint('J','靠近'+p.who,journal)}
+      else if(p.kind==='run'){
+        offset.copy(walker.position).sub(p.start)
+        progress=offset.dot(p.f)
+        if(progress>.2)started=true
+        if(started)runTime+=dt
+        if(Math.abs(offset.x*p.f.z-offset.z*p.f.x)>4||progress< -4){task=null;tell('离开跑道，重新起跑吧')}
+        else if(progress>=30)award()
+        else hint('W','直道冲刺　'+Math.max(0,Math.floor(progress))+' / 30 m',()=>tell('向前跑，按住 Shift 加速'))
+      }else{
+        const dusk=p.kind==='dusk'&&!document.querySelector('[data-time="sunset"].active')
+        hint('K',dusk?'切换黄昏':'拍下'+p.title,()=>$('shot').click())
+      }
+    }else if(near&&!walker.riding){const p=near;hint('E','和'+p.who+'聊聊',()=>speak(p))}
+    else hint('','',null)
+  }
+  return {tick,photo,journal,places,travel,get peers(){return room?.poses.length||0}}
+}

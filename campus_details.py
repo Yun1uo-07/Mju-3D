@@ -336,6 +336,10 @@ def outer_groves(campus, buildings, waterways, roads):
                 points.append([round(a),round(-b)])
     return points
 
+# Tree pits flanking the sculpture, set back from the turn into Library Street.
+LIBRARY_BEDS = [(-31,.83),(-21,.96),(-3,1.05),(19,.91)]
+
+
 def entrance_court(mesh):
     """Book sculpture and plinth from the 新图书馆 panorama, across the road."""
     def flat(bounds,mat,y):
@@ -348,7 +352,7 @@ def entrance_court(mesh):
     path=flat((-13.3,-53,-7.7,1.36),"granite_path",.14)
     flat((-27,1.25,.5,4.3),"red_pavers",.134)
     flat((-15.5,4.26,-5.5,6.15),"granite_path",.138)
-    for u in (-31,-21,0,10):
+    for u,_ in LIBRARY_BEDS:
         # Raised beds and small lamps sit on the lawn, clear of the roadway.
         beam("cream_stone",u-2.1,u+2.1,2.5,2.28,.1,.34)
         beam("hedge_leaf",u-1.96,u+1.96,2.5,2.08,.35,.72)

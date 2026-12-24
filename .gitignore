@@ -14,3 +14,6 @@ __pycache__/
 Thumbs.db
 .vscode/
 .idea/
+_restore_source/
+_restore_source_v2/
+pic/
