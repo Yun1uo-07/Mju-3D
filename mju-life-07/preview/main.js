@@ -7,7 +7,8 @@ import {quarters} from './quarters.js';
 import {fieldSites} from './field.js'
 let housing,field;
 import {finishArchitecture,finish} from './architecture.js';
-let architecture;
+import {addDormRealism} from './dorm-detail.js';
+let architecture,dormDetail;
 import {createLandscape} from './landscape.js';
 import {createLife} from './life.js';
 import {createGameHud} from './game-hud.js';
@@ -576,6 +577,7 @@ function tick(now){
   entrances.show(camera.position);
   field(camera.position,high,light.night)
   housing(camera.position,high||!walker.active,light.night);
+  dormDetail?.update(camera.position,walker.active,high);
   architecture.update(camera,walker.active,high,floor,floorBuilding,light.night);
   for(const [o,b,r] of extras)o.visible=!o.userData.hiddenSource&&(high||!walker.active||(b.isVector3?b.distanceToSquared(camera.position)<r*r:b.distanceToPoint(camera.position)<r));
   cull(camera,walker.active,high,outside.visible);
@@ -651,6 +653,7 @@ async function init() {
   if(!standalone) basemap=createSatelliteBasemap(scene,renderer,meta);
   architecture=await finishArchitecture(scene,loader,outside,indoor,library.dynamicHandles);
   housing=await quarters(outside,loader,collisions,library.dynamicHandles,finish,meta);
+  dormDetail=addDormRealism(scene,meta);
   scene.traverse(obj=>{if(obj.isLight)obj.layers.enable(4)});
   entrances=entranceSystem(outside,meta);
   field=await fieldSites(views,meta,outside,loader,collisions)
@@ -675,7 +678,7 @@ async function init() {
   })
   await renderer.compileAsync(firstUse,camera,scene)
   firstUse.clear()
-  if(new URLSearchParams(location.search).has('qa'))window.qa={cull,south,garden,entrances,architecture,life,walker,views,renderer,render:renderScene,camera,meta,scene,light};
+  if(new URLSearchParams(location.search).has('qa'))window.qa={cull,south,garden,entrances,architecture,dormDetail,life,walker,views,orbit,renderer,render:renderScene,camera,meta,scene,light};
   const bookmark=location.hash.slice(1);
   if(bookmark)jump(Object.hasOwn(views,bookmark)?bookmark:'overview',true);
   else {jump('gate',true);walker.enter('gate');tell('')}

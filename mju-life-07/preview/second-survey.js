@@ -409,109 +409,114 @@ export function secondSurvey(h){
  }
  end()
 
- // Ground-level covered rain walkway connecting 04060 (师生综合服务中心) east face cleanly to
- // the outer apron of 04003 (教学楼3#) west entrance canopy without colliding with its red piers.
+ // Inner-plaza monumental two-storey stone arched colonnade gallery (IMG_4680 style)
+ // bridging 04060 (师生综合服务中心) southeast inner corner to 04003 (教学楼3#) southwest plaza edge.
  {
-  const ax=201.40,az=73.10,bx=224.65,bz=66.55
+  const ax=200.60,az=77.40,bx=224.10,bz=75.40
   const dx=bx-ax,dz=bz-az,L=Math.hypot(dx,dz)
-  const ux=dx/L,uz=dz/L // corridor axis from 04060 -> 04003 west porch apron
-  // Local +X runs along corridor (ux, uz); local +Z is right-hand normal (-uz, ux).
-  start('infoLink','师生综合服务中心 · 三号楼风雨连廊',(ax+bx)*.5,(az+bz)*.5,-uz,ux)
-  const half=L*.5, w=4.6, roofW=5.55, hCol=3.18
-  // Continuous granite walkway deck (y top = 0.22m) extending flush to Bldg 3 entrance apron.
-  block(pave,.6,.11,0,L+2.1,.22,w)
-  for(const s of [-1,1]){
-   block(grey,.5,.075,s*(w*.5+.18),L+1.8,.15,.36)
-   block(seal,.5,.223,s*(w*.5-.12),L+1.8,.01,.12)
+  const ux=dx/L,uz=dz/L // local +X along gallery from 04060 -> 04003; local +Z faces south toward inner plaza
+  start('infoLink','师生综合服务中心 · 三号楼广场内侧拱券连廊',(ax+bx)*.5,(az+bz)*.5,-uz,ux)
+  const half=L*.5, bays=4, step=L/bays
+  const frontZ=2.45, backZ=-2.45, deckTop=.66, eaveTop=8.88
+  const grooveMat=mat('StoneGroove',0x7a766c,{roughness:.88})
+  const trimStone=mat('ArchTrimStone',0xf3efe4,{roughness:.76})
+
+  // Continuous elevated granite colonnade floor (y top = 0.66m, flush with 04060 portico)
+  // extending cleanly from rear edge (z=-2.90) to front grand stairs threshold (z=+3.32) with zero gap.
+  block(pave,0,deckTop*.5,.21,L+1.4,deckTop,6.22)
+  for(const s of [-1,1])block(red,0,deckTop+.005,s*1.55,L+.8,.01,.26)
+
+  // Continuous upper flat roof slab + dark soffit + crisp architectural slatted aluminium ceiling.
+  block(shell,0,eaveTop+.18,0,L+1.6,.46,6.85)
+  block(trimStone,0,eaveTop+.44,0,L+1.82,.16,7.15)
+  block(shell,0,eaveTop+.72,frontZ+.65,L+1.6,.44,.34)
+  block(shell,0,eaveTop+.72,backZ-.65,L+1.6,.44,.34)
+  block(dark,0,8.32,0,L+1.0,.16,5.2)
+  for(let i=-9;i<=9;i++)block(ash,0,8.20,i*.25,L+.6,.065,.09)
+
+  // Recessed warm linear ceiling lights along the gallery spine.
+  for(let i=0;i<bays;i++){
+   const cx=-half+(i+.5)*step
+   for(const s of [-1,1]){
+    block(black,cx,8.16,s*1.05,2.4,.05,.18)
+    block(lit,cx,8.125,s*1.05,2.24,.032,.12)
+   }
   }
-  // 6 pairs of warm stone square columns (stopping cleanly outside Bldg 3's existing entrance canopy).
-  const bays=5, step=L/bays
+
+  // Front (inner-plaza side, +Z) & Rear (-Z) rusticated ashlar piers with horizontal stone joints (IMG_4680).
   for(let i=0;i<=bays;i++){
    const x=-half+i*step
-   for(const s of [-1,1]){
-    const z=s*(w*.5-.26)
-    block(rough,x,.42,z,.48,.44,.48)
-    block(shell,x,1.84,z,.38,2.48,.38)
-    block(white,x,3.12,z,.46,.14,.46)
+   // Plaza-facing monumental piers (1.06m x 1.56m)
+   block(rough,x,.48,frontZ,1.28,.96,1.74)
+   block(trimStone,x,1.00,frontZ,1.32,.10,1.78)
+   block(shell,x,4.90,frontZ,1.06,7.72,1.56)
+   // Rusticated horizontal cladding joint lines every ~0.62m up the pier face.
+   for(let j=0;j<11;j++){
+    const jy=1.45+j*.62
+    block(grooveMat,x,jy,frontZ,1.09,.036,1.59)
    }
-   block(shell,x,hCol+.14,0,.30,.26,w-.12)
+   block(trimStone,x,8.64,frontZ,1.22,.16,1.68)
+
+   // Rear structural piers (open ground floor; supports recessed 2F window gallery wall)
+   block(rough,x,.48,backZ,1.06,.96,1.24)
+   block(shell,x,4.90,backZ,.88,7.72,1.08)
+   for(let j=0;j<11;j++){
+    const jy=1.45+j*.62
+    block(grooveMat,x,jy,backZ,.91,.032,1.11)
+   }
+   block(trimStone,x,8.64,backZ,1.02,.16,1.20)
   }
-  // Longitudinal fascia beams, dark slate soffit slats, and warm LED strip lights.
-  for(const s of [-1,1]){
-   block(shell,0,hCol+.16,s*(w*.5-.26),L+.7,.30,.34)
-   block(white,0,hCol+.35,s*(roofW*.5-.08),L+1.0,.14,.22)
-  }
-  block(dark,0,hCol+.33,0,L+.9,.12,roofW-.28)
-  for(let i=-24;i<=24;i++){
-   block(ash,i*(L/48),hCol+.25,0,.08,.05,w-.5)
-  }
+
+  // Segmental stone arches with raised architrave moldings on every plaza-facing bay (IMG_4680).
   for(let i=0;i<bays;i++){
-   const x=-half+(i+.5)*step
-   block(black,x,hCol+.23,0,1.85,.055,.22)
-   block(lit,x,hCol+.195,0,1.72,.038,.15)
-  }
-  // Subtle pitched terracotta-tinted standing-seam roof cap matching Bldg 3 & Service Center.
-  const roofMat=mat('CorridorRoof',0x8d4939,{roughness:.66,metalness:.14})
-  for(const s of [-1,1]){
-   block(roofMat,0,hCol+.60,s*(roofW*.245),L+1.1,.09,roofW*.52,0,[s*.16,0,0])
-  }
-  block(ash,0,hCol+.82,0,L+1.1,.11,.26)
-  // West entrance portal frame meeting 04060 east facade cleanly (protruding past facade reveals).
-  block(shell,-half-.05,1.85,0,.58,3.55,w+.72)
-  block(glass,-half+.18,1.75,0,.12,2.95,3.2)
-  for(const s of [-1,1])block(black,-half+.25,1.75,s*1.6,.09,3.0,.11)
-  block(black,-half+.25,3.25,0,.09,.12,3.3)
-  // Street-level campus life micro-props alongside the covered walkway (keeping central bay open for crossing):
-  const woodBench=mat('BenchCedar',0x8c5a37,{roughness:.76})
-  let sRnd=51923
-  const prand=()=>((sRnd=Math.imul(1664525,sRnd)+1013904223>>>0)/4294967296)
-  const shrubLeaf=mat('PlanterLeafCard',0xffffff,{alphaTest:.44,side:T.DoubleSide,roughness:.88,map:canvas(256,256,(g,cw,ch)=>{
-   for(let i=0;i<240;i++){
-    const a=prand()*Math.PI*2, rad=Math.sqrt(prand())*98
-    const lx=cw*.5+Math.cos(a)*rad, ly=ch*.56+Math.sin(a)*rad*.78
-    g.fillStyle='hsl('+(86+prand()*28)+' '+(34+prand()*16)+'% '+(22+prand()*24)+'%)'
-    g.beginPath();g.ellipse(lx,ly,5+prand()*8,3+prand()*5,prand()*Math.PI,0,Math.PI*2);g.fill()
+   const cx=-half+(i+.5)*step
+   const span=step-1.02
+   const spring=6.05, rise=.88, top=8.66
+   // Main front stone arch spandrel
+   arch(cx,frontZ+.54,span,spring,rise,top,1.08,shell)
+   // Raised stone architrave curve framing the arch opening
+   const segs=18
+   for(let k=0;k<segs;k++){
+    const t0=k/segs, t1=(k+1)/segs, tm=(t0+t1)*.5
+    const x0=(t0-.5)*span, x1=(t1-.5)*span
+    const y0=spring+4*rise*t0*(1-t0), y1=spring+4*rise*t1*(1-t1)
+    const xm=(x0+x1)*.5, ym=(y0+y1)*.5
+    const segLen=Math.hypot(x1-x0,y1-y0)+.04
+    const ang=Math.atan2(y1-y0,x1-x0)
+    block(trimStone,cx+xm,ym+.08,frontZ+.61,segLen,.20,.14,0,[0,0,ang])
    }
-  })})
-  for(const x of [-half+step*.5, half-step*.5]){
-   for(const s of [-1,1]){
-    const pz=s*(w*.5+1.25)
-    block(grey,x,.24,pz,2.2,.42,.74)
-    block(ash,x,.47,pz,2.26,.05,.80)
-    // Natural crossed alpha-cutout leafy foliage sprays inside each granite planter.
-    for(let k=0;k<9;k++){
-     const ox=-.82+k*.205, oy=.74+(k%2)*.05
-     for(let j=0;j<2;j++){
-      add(shrubLeaf,new T.PlaneGeometry(.76,.62),x+ox,oy,pz+((k+j)%3-1)*.08,[((k*5+j)%7-3)*.06,j*1.57+k*.42,0])
-     }
-    }
-   }
+   // Rear arch spandrel & recessed 2F glazed gallery wall (ground floor remains wide open)
+   arch(cx,backZ+.44,span+.14,6.15,.72,top,.88,shell)
+   block(shell,cx,4.38,backZ+.05,span+.48,.62,1.12)
+   block(trimStone,cx,4.72,backZ+.16,span+.28,.16,.84)
+   block(ash,cx,4.04,backZ+.05,span+.18,.08,.62)
+   windowWall(cx,4.78,backZ+.05,span-.16,3.36,4,false,black)
+   // Subtle exterior cornice groove bands across the upper frieze
+   block(grooveMat,cx,8.24,frontZ+.56,step,.04,.08)
+   block(trimStone,cx,8.74,frontZ+.64,step+.04,.16,.24)
   }
-  // Campus timber benches set comfortably clear of the south column line.
-  for(const x of [-half+step*1.5, half-step*1.5]){
-   const bz=w*.5+1.48
-   block(woodBench,x,.44,bz,1.82,.07,.44)
-   block(woodBench,x,.75,bz-.19,1.82,.34,.06,0,[-.18,0,0])
-   for(const lx of [-.72,.72]){
-    block(black,x+lx,.22,bz,.06,.44,.42)
-    block(black,x+lx,.58,bz-.19,.05,.46,.05,0,[-.18,0,0])
-   }
+
+  // Plaza-side full-width 4-step granite grand stairs facing +Z (inner plaza), flush with pave edge (z=+3.32).
+  stairs(0,3.32,L+1.2,4,.131,.39,.136)
+
+  // Rear central 2-bay exit steps facing -Z (north lawn), flush with rear pave edge (z=-2.90).
+  for(let s=0;s<4;s++){
+   const h=.136+(4-s)*.131
+   block(grey,0,h*.5,-2.90-(s+.5)*.39,step*2-.9,h,.40)
   }
-  // Dual-compartment campus recycling bin placed near the mid-west north bay (clear of Bldg 3 canopy).
-  {
-   const bx=-half+step*1.5, bz=-w*.5-1.15
-   block(ash,bx,.46,bz,.96,.92,.44)
-   block(black,bx,.94,bz,1.0,.06,.48)
-   block(mat('BinBlue',0x2a6696,{roughness:.5}),bx-.23,.52,bz+.225,.40,.52,.02)
-   block(mat('BinGreen',0x3d7c4a,{roughness:.5}),bx+.23,.52,bz+.225,.40,.52,.02)
+  // Smooth east end step transition toward 04003 entrance apron (west end joins 04060 seamlessly).
+  for(let s=0;s<4;s++){
+   const h=.136+(4-s)*.131
+   block(grey,half+.70+(s+.5)*.39,h*.5,0,.40,h,4.6)
   }
-  // Cast-iron drainage grates set flush along the plaza edge.
-  for(const x of [-half+2.5, -2.5, 2.5, half-2.5]){
-   block(basalt,x,.085,w*.5+.56,.58,.02,.32)
-  }
-  // Row of neatly parked campus bicycles near the west/north plaza edge (clear of walkways).
-  for(let i=0;i<4;i++){
-   bike(-half+step*1.5+1.6+i*.95, -w*.5-1.65, 1.48)
+  // Plaza lamp posts outside the steps echoing the foreground column lamp in IMG_4680.
+  for(const lx of [-half+step, half-step]){
+   const lz=frontZ+2.65
+   block(rough,lx,.18,lz,.36,.36,.36)
+   rod(trimStone,[lx,.36,lz],[lx,4.25,lz],.12,.085)
+   block(trimStone,lx,4.35,lz,.28,.16,.28)
+   block(lit,lx,4.64,lz,.22,.42,.22)
+   block(ash,lx,4.90,lz,.30,.10,.30)
   }
   end()
  }

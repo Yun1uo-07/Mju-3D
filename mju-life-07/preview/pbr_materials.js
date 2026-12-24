@@ -554,8 +554,25 @@ export async function buildCampusMaterialLibrary(renderer) {
     }
     if(['hall_doors','hall_glass','hall_window'].includes(name))return housingMaterial(name,maxAniso);
     if(name==='hall_lobby')return new THREE.MeshStandardMaterial({name,color:0x426061,metalness:.56,roughness:.13,envMapIntensity:1.85});
-    if(/^(hall_|pier_)/.test(name))return new THREE.MeshStandardMaterial({name,color:mat.color,...plaster,roughness:.79});
-    if(name==='dorm_rail')return new THREE.MeshStandardMaterial({name,color:0x474f54,metalness:.42,roughness:.42});
+    if(/^(hall_|pier_)/.test(name)){
+      // Aerial-matched campus dormitory district colorways:
+      // Juyuan (qiushi/mingda): crisp off-white walls + signature royal navy blue accents.
+      // Meiyuan (xinghe/bolan): warm cream-ochre walls + terracotta-ochre piers.
+      // Lide & Yuying (Zones 1-2): bright cream/ivory walls + brick-terracotta trim.
+      const dormColors={
+        hall_qiushi:0xe9ede8, pier_qiushi:0x223e6b,
+        hall_mingda:0xeaece7, pier_mingda:0x244270,
+        hall_xinghe:0xe5d6b6, pier_xinghe:0xa15c3c,
+        hall_bolan:0xe3d4b4,  pier_bolan:0x9c5739,
+        hall_lide:0xebe7de,   pier_lide:0x954231,
+        hall_yuying:0xe7d8bc, pier_yuying:0xa8613b,
+        hall_new:0xdac398,    pier_new:0x52372c,
+        hall_staff:0xe2dfd5,  pier_staff:0x4b565e,
+      };
+      const tint=dormColors[name];
+      return new THREE.MeshStandardMaterial({name,color:tint??mat.color,...plaster,roughness:.80});
+    }
+    if(name==='dorm_rail')return new THREE.MeshStandardMaterial({name,color:0xc9d0ce,metalness:.36,roughness:.44});
 
     if(name==='class_ceiling'){
       const [c,ctx]=makeCanvas(128,128);

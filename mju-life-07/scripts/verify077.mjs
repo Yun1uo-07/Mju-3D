@@ -32,9 +32,9 @@ try{
   ['trackOverview',[410,95,210],[518,1,210]],
   ['infoFront',[155,2.2,80],[166,3.2,68]],
   ['infoThrough',[169.5,1.85,73],[171.2,1.85,56]],
-  ['infoLinkPlaza',[212,2.1,86],[215,2.4,69]],
-  ['infoLinkWest',[216,2.2,80],[202,2.2,72]],
-  ['infoLinkInside',[203,1.85,72.6],[226,1.85,66.2]],
+  ['infoLinkPlaza',[206,2.8,92],[214,4.2,76]],
+  ['infoLinkWest',[220,2.6,88],[202,4.4,77]],
+  ['infoLinkInside',[201,2.2,77.1],[225,2.2,75.1]],
  ]
  for(const [id,eye,target] of shots){
   const v={name:id,spawn:[eye[0],Math.max(0.2,eye[1]-1.59),eye[2]],pin:target,eye,look:target}
@@ -107,8 +107,8 @@ try{
   go('infoNS-East',hall(5.8,5.5,.15),hall(5.8,-12.5,.15))
   go('infoNS-West',hall(0.0,5.5,.15),hall(0.0,-28.5,.15))
   go('infoEW-Portico',hall(-12.5,-1.2,.15),hall(12.5,-1.2,.15))
-  go('infoLinkWalk',[202.2,.22,72.85],[227.5,.24,67.75])
-  go('infoLinkCross',[212.5,.10,75.2],[214.0,.10,64.8])
+  go('infoLinkWalk',[201.4,.66,77.33],[223.2,.66,75.48])
+  go('infoLinkCross',[215.3,.14,82.0],[214.8,.14,70.5])
 
   // 5. Full teaching building regression (aisles, clock bridges, 7 stair cores, all doors)
   for(const [i,a,b] of [['1A',[348,.24,260.64],[387,.24,260.54]],['1B',[341,.24,308.13],[386,.24,307.91]],['2A',[328,.24,144.1],[378,.24,143.75]],['2B',[346,.24,191.38],[386,.24,191.1]],['3A',[235,.24,38.46],[320,.24,37.85]],['3B',[292,.24,85.42],[324,.24,85.19]]]){
