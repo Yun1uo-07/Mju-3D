@@ -1,0 +1,42 @@
+#diary #team-open {
+  margin:8px 0 0;width:100%;justify-content:space-between;min-height:44px;
+  padding:8px 13px;color:var(--gold-hi);border:1px solid #dfc49050;background:#d0a25015
+}
+#team-open span { font-size:12px;color:#eadcc2 }
+#team-page { font-variant-numeric:tabular-nums }
+#diary #team-page h2 { margin:10px 0 12px;font-size:20px }
+#diary #team-page em { white-space:nowrap }
+#diary #team-page p { margin:8px 0 14px;font-size:14px;line-height:1.6 }
+.team-row { display:flex;align-items:center;gap:9px;margin:5px 0;padding:4px 0;font-size:14px }
+.team-row b { margin-right:auto;font-weight:600 }
+.team-row strong { margin-left:auto;color:var(--jade);white-space:nowrap }
+.team-row span { font-size:12.5px;color:#c2d4cc }
+.team-place { display:grid;flex:1;gap:3px }
+#diary .team-row button { width:auto;min-width:64px;padding:6px 10px;min-height:44px;height:auto }
+#diary .team-row button:first-child,#diary .team-row button:first-child + button { flex:1 }
+#diary #team-page button { min-height:44px;white-space:normal;height:auto;overflow-wrap:anywhere }
+#diary #team-main>button { width:100%;margin:5px 0;justify-content:center }
+#diary #team-page button:disabled { opacity:.63;cursor:default;background:#ffffff0d;color:#c4ddd5 }
+#diary #team-page button[hidden],#team-hint[hidden],body:is(.clean,.hurdling,.walk-tools) #team-hint { display:none!important }
+#team-board { border-top:1px solid #e8d2a82e;margin:18px 0 8px;padding-top:14px }
+#team-board h3 { font-size:15px;color:var(--gold-hi);margin:0 0 9px }
+#diary #team-board p { font-size:13px;color:#bdd3cc }
+#diary #team-back { width:100%;min-height:44px }
+#team-hint {
+  position:fixed;z-index:15;left:calc(18px + env(safe-area-inset-left));top:calc(159px + env(safe-area-inset-top));
+  background:#112a28ee;color:#effdf8;box-shadow:0 4px 16px #071e192c;
+  padding:9px 14px;font-size:14px;min-height:44px;border-radius:16px;border:1px solid #9affd666
+}
+#team-hint:before { content:'';display:inline-block;width:7px;height:7px;background:#ffcf75;border-radius:50%;margin-right:8px }
+@media(max-width:600px) and (orientation:portrait){
+  #team-hint { top:calc(147px + env(safe-area-inset-top));left:auto;right:14px }
+  #diary article:has(#team-page) { padding-inline:16px }
+  #diary #team-page h2 { font-size:18px }
+}
+@media(max-height:480px) and (orientation:landscape){
+  #team-hint { top:calc(59px + env(safe-area-inset-top));left:calc(146px + env(safe-area-inset-left)) }
+  #diary article:has(#team-page) { padding:14px 21px }
+  #diary #team-page h2 { font-size:17px;margin:6px 0 }
+  #diary #team-page p { margin:4px 0 8px;font-size:13px }
+  .team-row { margin:1px 0 }
+}

@@ -1,5 +1,27 @@
 # Mju-3D · 漫游闽大
 
+## 闽大同游 · 开放校园 0.22.0
+
+选奶娃或奶蛋，在校园里散步、骑电动车、开接驳车。也可以邀同学组队，在同一局域网里玩双人接力和合作寻宝，最多 6 人同游。
+
+**[游戏源码与玩法](mju-life-world/README.md)　·　[操作手册](mju-life-world/PLAY.txt)　·　[更新记录](CHANGELOG.md)**
+
+[![奶娃和奶蛋的校园合影](mju-life-world/docs/partners.png)](mju-life-world/README.md)
+
+安装 Node.js 22 后，在仓库根目录执行以下命令。
+
+```sh
+cd mju-life-world
+npm ci
+npm run build
+```
+
+双击 `dist/MJU-Life-World.html` 可单机离线游玩。在同一目录运行 `npm run room` 可开房，手机扫码加入。模型与关卡的使用范围见[同游素材说明](mju-life-world/NOTICE.md)。
+
+## 经典版 · 校园三维漫游
+
+GitHub Pages 和下方 v1.0.0 下载链接对应经典版。开放校园的联机功能由房主电脑提供。
+
 **[在线漫游](https://yun1uo-07.github.io/Mju-3D/)　·　[下载离线版](https://github.com/Yun1uo-07/Mju-3D/releases/download/v1.0.0/Mju-3D-offline.zip)　·　[42 秒巡游视频](https://github.com/Yun1uo-07/Mju-3D/releases/download/v1.0.0/Mju-3D-tour.mp4)　·　[下载 GLB 模型](https://github.com/Yun1uo-07/Mju-3D/releases/download/v1.0.0/Mju-3D.glb)**
 
 从南门的校名石出发，沿林荫道走到芙蓉广场，穿过教学楼之间的风雨连廊，再去青芝河畔看日落。

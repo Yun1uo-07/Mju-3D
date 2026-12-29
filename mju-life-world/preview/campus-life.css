@@ -1,0 +1,49 @@
+/* A dedicated scoreboard and one thumb zone only while taking a shot. */
+#pickup,body.shooting :is(#walk-keys,#hud-quest,#hud-sprint,#walk-options,#hud-radar,#hud-compass,#hud-zone,#btn-walk,.life-top,#guide,#interact,#invite-friends,#walk-menu,#hud-bottom,#crosshair,#wx-status,#jump-pad,#ride-dash){display:none!important}
+body.walking.shooting #pickup{display:block!important;position:fixed;inset:0;z-index:24;pointer-events:none;font-variant-numeric:tabular-nums;color:white;user-select:none}
+#pickup button{pointer-events:auto;touch-action:none;-webkit-touch-callout:none;min-height:46px;cursor:pointer}
+#pickup button:active{filter:brightness(1.15)}
+#pickup button:focus-visible{outline:3px solid #fff5b9}
+#court-head,#court-controls,#court-feedback{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;box-sizing:border-box}
+#court-head,#court-controls{border:1px solid #c6f7d748;border-radius:16px;color:#f9fff4;background:#082923ee;box-shadow:0 5px 24px #1023234a}
+#court-head{top:max(12px,env(safe-area-inset-top));padding:7px 16px 7px 8px;gap:14px;min-width:min(349px,94vw)}
+#court-head>div{display:grid;gap:3px;text-align:left}
+#court-head strong{font-size:15px;white-space:nowrap}
+#court-head span{color:#c0d8cf;font-size:12px}
+#court-total{white-space:nowrap;font-size:19px;color:#ffdb8b;margin-left:auto}
+#court-exit{background:#ffffff16;color:white;border-radius:10px;font-size:13px;padding:0 12px}
+#court-controls{bottom:max(18px,env(safe-area-inset-bottom));padding:11px 13px;gap:17px;width:min(91vw,433px)}
+#court-meter{position:relative;flex:1;height:11px;background:#52716e;border-radius:5px}
+#court-meter i,#court-meter b{position:absolute;display:block}
+#court-meter i{top:-2px;bottom:-2px;background:#69edb3;border-radius:3px}
+#court-meter b{top:-9px;height:29px;width:5px;transform:translateX(-50%);background:#fff7d6;box-shadow:0 1px 6px #001f1e99;border-radius:2px}
+#court-meter.sweet i{box-shadow:0 0 13px #7affb5}
+#court-shoot{min-width:152px;justify-content:center;background:#ffcd81;color:#2a271b;border-radius:10px;font-size:14px;font-weight:700}
+#court-feedback{top:calc(max(12px,env(safe-area-inset-top)) + 72px);background:#102f2be5;padding:7px 14px;border-radius:9px;font-weight:600;white-space:nowrap;font-size:14px;color:#ffecbb}
+#court-feedback:empty{display:none}
+#diary #wx-page .pickup-card{background:linear-gradient(120deg,#28433b,#1b3431);border-color:#ffde9752}
+#diary #wx-page .pickup-card .accent{background:#ffdb92}
+#diary #wx-page .wx-tabs button{font-size:14px;padding:4px 3px;min-height:44px;min-width:0}
+#diary #wx-page .court-place,#wx-play-score{display:flex;align-items:center;justify-content:space-between;padding:9px 0;gap:8px}
+#wx-play-score{color:#a6ffcf}
+#diary :is(#wx-again,#court-npc){width:100%;background:#fcdc94;color:#202c28;border:none;margin:7px 0}
+#diary [hidden]{display:none!important}
+@media(pointer:coarse),(max-width:640px){
+ #court-shoot{min-width:96px}
+ #court-head{gap:9px}
+}
+@media(max-height:500px){
+ #court-controls{bottom:max(9px,env(safe-area-inset-bottom));padding:6px 10px}
+ #court-head{top:max(7px,env(safe-area-inset-top));padding:4px 11px 4px 5px}
+ #court-feedback{top:68px}
+}
+
+#diary #wx-page .cat-row{display:flex;align-items:center;gap:5px;padding:9px 0;border-top:1px solid #c4eee51f}
+#diary #wx-page .cat-row div{flex:1;line-height:1.3}
+#diary #wx-page .cat-row small{display:block;color:#b1d6cf;font-size:12px;margin-top:4px}
+#diary #wx-page .cat-row button{width:auto;min-width:44px;min-height:44px;padding:7px 8px;margin:0;font-size:14px}
+#diary #wx-page .cat-row i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-left:4px;background:#ffffff33;vertical-align:middle}
+#diary #wx-page .cat-row i.found{background:#ffcf85}
+#diary #wx-page .cat-row .coat{display:block;width:31px;height:29px;clip-path:polygon(0 49%,7% 2%,33% 19%,66% 19%,93% 2%,100% 53%,91% 80%,70% 98%,28% 98%,7% 79%);background:radial-gradient(circle at 30% 52%,#202823 6%,transparent 8%),radial-gradient(circle at 70% 52%,#202823 6%,transparent 8%),radial-gradient(circle at 50% 84%,#fff5df 21%,transparent 23%),var(--coat)}
+.coat-0{--coat:#ffbd69}.coat-1{--coat:linear-gradient(#47536e 28%,#bcced8 65%,#505677 95%)}.coat-2{--coat:linear-gradient(110deg,#ec994c 30%,#fff2dc 34% 65%,#586376 67%)}
+@media(max-width:360px){#diary #wx-page .cat-row .coat{display:none}}

@@ -1,0 +1,155 @@
+.life-top #world-phone{color:#a7f1d5;gap:5px}
+#wx-status{position:fixed;left:50%;transform:translateX(-50%);top:84px;z-index:9;padding:9px 15px;border-radius:16px;background:#082421e6;color:#ffe1a6;font:600 13px system-ui;white-space:nowrap;border:1px solid #f3c58366}
+#wx-status[hidden],body:not(.walking) #wx-status,body:is(.clean,.walk-tools,.hurdling) #wx-status,
+body.on-shuttle :is(#walk-options,#walk-keys,#jump-pad,#ride-dash,#social,#guide,#hud-sprint,#hud-quest,#book){display:none!important}
+#diary #world-ask{margin:12px 0 0;width:100%;background:#133d37;color:#a1efd2;border-color:#61ab947d}
+#diary article:has(#wx-page){padding:18px 19px 20px}
+#wx-page{text-align:left;font-size:14px;font-variant-numeric:tabular-nums}
+#wx-page .wx-header,.wx-head,.wx-row,#wx-page .wx-tabs,#wx-page .wx-legend{display:flex;align-items:center;gap:9px}
+#wx-page .wx-header{height:32px;margin-right:46px;justify-content:space-between}
+#wx-page .wx-header b{font-size:19px;letter-spacing:.09em;color:#f6e5bd}
+#wx-page time{font-size:14px;color:#bbdcd3;margin-right:auto}
+#wx-page .wx-header span{color:#ffda91;background:#ecc7841c;padding:4px 10px;border-radius:15px;font-weight:600}
+#diary #wx-page .wx-tabs{border-bottom:1px solid #abeed528;gap:0;margin:11px 0 15px}
+#diary #wx-page .wx-tabs button{flex:1;color:#a3c3bb;border:none;background:none;border-radius:0;border-bottom:3px solid transparent;justify-content:center;font-size:14px}
+#diary #wx-page .wx-tabs button.selected{border-color:#84e8c3;color:#adffda;font-weight:bold}
+#diary #wx-page button{justify-content:center;min-height:39px;line-height:1.35}
+#diary #wx-page button.accent{color:#083129;background:#93e4bd;border:none;font-weight:650}
+#diary #wx-page button:disabled{opacity:.64;cursor:default}
+#diary #wx-page button:not(:disabled):active{transform:translateY(1px)}
+.wx-head{justify-content:space-between}
+#wx-page section{padding:15px 14px;margin:12px 0;border:1px solid #99ead824;border-radius:15px;background:#153632}
+#wx-page section.notice{background:linear-gradient(120deg,#28483b,#163631)}
+#diary #wx-page p{color:#cee2d9;font-size:13px;line-height:1.64;margin:8px 0 13px}
+#diary #wx-page .wx-tip{font-size:12px;color:#abc2ba;margin:10px 0 0}
+.wx-head strong{color:#fff3d8;font-size:16px}
+.wx-head span{color:#ffdb9f;white-space:nowrap;font-size:12px}
+#diary #wx-page section>button,.wx-row button{flex:1;width:100%}
+#diary #wx-page :is([data-platform],[data-finish]){width:100%;display:flex;gap:9px;align-items:center;justify-content:flex-start;text-align:left}
+#diary #wx-page [data-finish]{padding:13px 15px;margin-top:9px;font-size:15px}
+#diary #wx-page [data-finish] i{width:31px;height:22px;box-shadow:inset -4px -6px 5px #193f4624;border-radius:9px;transform:skew(-15deg)}
+#diary #wx-page [data-finish] span{margin-left:auto;color:#a7f1d5;font-size:13px}
+#diary #wx-page [data-platform]{background:none;border:none;padding:0 3px;height:38px}
+#diary #wx-page [data-platform]:hover{background:#eafffa12}
+.wx-line{position:relative}
+.wx-line:before{content:"";position:absolute;left:7px;top:18px;bottom:18px;width:2px;background:#59a78c;pointer-events:none}
+.wx-line i{background:#112f29;border-radius:50%;width:10px;height:10px;border:2px solid #93dbbc;z-index:1}
+.wx-line span{font-size:11px;color:#a9c6be}
+.wx-line em{font-size:12px;margin-left:auto;font-style:normal;color:#ffd788}
+#wx-map{width:100%;max-height:46dvh;object-fit:contain;display:block;background:#081c1c;border-radius:13px}
+.wx-legend{color:#a6f7d5;justify-content:center;font-size:12px;margin-top:7px}
+.wx-legend span:nth-child(2){color:white}.wx-legend span:nth-child(3){color:#ff9561}
+.wx-points{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+#diary #wx-page .wx-points button{font-size:12px;padding:5px 2px}
+@media(pointer:coarse),(max-width:900px){
+ #world-phone kbd,.life-top #world-phone svg{display:none}
+ #wx-status{top:154px;font-size:12px}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #wx-status{top:auto;bottom:62px;font-size:12px}
+ #diary article:has(#wx-page){padding:12px 17px}
+ #diary #wx-page .wx-tabs{margin:5px 0 8px}
+ #wx-page section{padding:10px 12px;margin:7px 0}
+ #diary #wx-page p{margin:5px 0}
+}
+@media(max-width:390px){
+ #diary article:has(#wx-page){padding-inline:12px}
+ .life-top #crowd{display:none}
+ #diary #wx-page [data-platform]{gap:6px}
+ .wx-line span{font-size:10px}
+}
+
+body:has(#wx-status:not([hidden])) #hud-zone{display:none!important}
+@media(min-height:531px) and (min-width:851px){
+ body:has(#wx-status:not([hidden])) #hud-bottom{top:128px}
+}
+@media(max-width:850px) and (min-height:531px){
+ body:has(#wx-status:not([hidden])) #hud-bottom{top:197px}
+ body:has(#team-hint:not([hidden])) #wx-status{top:199px}
+}
+@media (max-height:530px){
+ #wx-status{top:53px;bottom:auto}
+ .walking:has(#wx-status:not([hidden])) #hud-bottom{top:96px}
+}
+
+body:not(.on-shuttle) .life-top #wx-view{display:none!important}
+body.on-shuttle .life-top #wx-view{display:flex;color:#fee4aa}
+#diary #wx-page .wx-line em{margin-left:auto;min-width:45px;text-align:right}
+
+/* Weekly meet */
+#diary #wx-page #wx-schedule,.cup-head{display:flex;align-items:center;justify-content:space-between}
+#diary #wx-page #wx-schedule{width:100%;background:#25483e;color:#ffdfa0;border:1px solid #d9c28255;padding:10px 14px;margin-bottom:12px;font-size:14px}
+#diary #wx-page section.cup-card{padding:14px 16px;background:linear-gradient(130deg,#204b42,#133430 52%);border-color:#7edcbf43}
+#diary #wx-page .cup-card small{display:block;font:500 12px/1.6 system-ui;color:#abd3c7;letter-spacing:0;margin:0}
+.cup-head strong{font-size:21px;color:#fff3d8;display:block;margin-top:2px}
+.cup-head em{font:500 14px system-ui;color:#abe4cf;margin-left:4px}
+.cup-head b{font-size:29px;color:#ffe1a3}
+#diary #wx-page .cup-head b small{display:inline;font-size:15px}
+.cup-meter{display:flex;gap:5px;margin:13px 0 8px}
+.cup-meter i{flex:1;height:5px;border-radius:2px;background:#78c6ad38}
+.cup-meter i.won{background:#ffda91}
+.cup-card .wx-head{flex-wrap:wrap;gap:3px;margin-bottom:10px}
+.cup-card .wx-head span{font-size:11px}
+.cup-card .wx-head span+span{color:#b3d5cb}
+.cup-event{display:grid;grid-template-columns:1fr auto auto;align-items:center;border-top:1px solid #c4e7d41f;padding:9px 0;gap:12px}
+.cup-event:last-child{padding-bottom:0}
+.cup-event b{color:#e3f9ef;font-size:14px}
+.cup-mark{text-align:right;color:#b6d6cb;font-size:12px}
+#diary #wx-page .cup-mark small{color:#ffda91;letter-spacing:2px}
+#diary #wx-page .cup-event button{font-size:13px;color:#0b3b32;background:#9be6c8;padding:8px 13px;border:0;border-radius:10px}
+#diary #wx-page p.cup-last{color:#ffda91;background:#f9ce6112;border-radius:7px;padding:6px 9px}
+@media(max-width:480px){
+ #diary #wx-page section.cup-card{padding:12px}
+ .cup-event{gap:7px}
+ .cup-event b{font-size:13px}
+ #diary #wx-page .cup-event button{padding:8px 10px;min-height:42px}
+}
+#diary #wx-page .cup-event .cup-star{color:#ffdb91;font-size:11px}
+
+#diary #wx-page .cup-tools{display:flex;gap:7px;flex-wrap:wrap;margin:0 0 10px}
+#diary #wx-page .cup-tools #wx-schedule{margin:0;flex:1 1 174px}
+#diary #wx-page .cup-tools>button:not(#wx-schedule){flex:1 0 82px;margin:0;padding:9px 6px;font-size:14px;color:#beefd8;background:#21493f;border:1px solid #93e5bf45}
+#diary #wx-page .cup-tools #wx-duty{background:#a2e4c8;color:#0e352f;font-weight:650}
+#duty-panel{padding:0 0 3px}
+#duty-panel :is(.duty-title,.duty-head,.duty-footer){display:flex;align-items:center;justify-content:space-between;gap:8px}
+#duty-panel .duty-title{padding-right:43px;justify-content:flex-start}
+#duty-panel .duty-title strong{font-size:18px;color:#fff3d8;letter-spacing:.04em}
+#duty-panel .duty-title span{font-size:14px;margin-left:auto;color:#ffdc90}
+#duty-panel .duty-head{padding:12px 0 0;color:#b3d5cb;font-variant-numeric:tabular-nums;font-size:13px}
+#diary #duty-panel button{min-height:42px;padding:8px 14px;border-radius:11px}
+#diary #duty-panel .duty-card{margin:10px 0 0;padding:14px 15px;background:linear-gradient(120deg,#21443c,#122e2b)}
+#diary #duty-panel .duty-card.urgent{border-color:#f1c47965}
+#duty-panel .duty-card b{font-size:17px;color:#fff3da}
+#duty-panel .duty-card em{font:600 11px system-ui;background:#facf8826;color:#ffdd93;border-radius:6px;display:inline-block;margin:0 0 0 8px;padding:3px 7px;vertical-align:2px}
+#diary #duty-panel .duty-card small{display:block;font:500 12px/1.6 system-ui;color:#a8ccbf;letter-spacing:0;margin:4px 0 0}
+#diary #duty-panel p{margin:6px 0;color:#e0ede6}
+#duty-panel>.wx-row{margin:12px 0}
+.duty-seq{display:flex;gap:14px;justify-content:center;padding:22px}
+.duty-seq i{display:grid;place-items:center;height:55px;width:55px;font:28px system-ui;background:#091e1b;color:#ffdf9c;border-radius:14px}
+.duty-seq i.on{background:#9ceaca;color:#12322c}
+#diary #duty-wires button{padding:8px 4px}
+@media(max-width:480px){
+ #diary #wx-page .cup-tools:has(#wx-versus) #wx-schedule{flex-basis:100%}
+ #diary #duty-panel .duty-card{padding:11px 12px}
+ #diary #duty-panel .duty-title strong{font-size:16px}
+ #diary #duty-panel button{padding:8px 11px}
+}
+
+#diary #wx-now,#school-now .now-top,#school-now section{display:flex;align-items:center;gap:10px;justify-content:space-between}
+#diary #wx-now{width:100%;border-color:#85ccb640;background:linear-gradient(104deg,#204942,#143230);color:#f8e7c4;padding:10px 14px;margin-top:9px}
+#wx-now span,#school-now .now-top span{margin-left:auto;font-size:13px;font-variant-numeric:tabular-nums;color:#bcebd7}
+#school-now .now-top{padding-right:38px}
+#school-now .now-top b{font-size:18px}
+#school-now section{margin-top:9px;padding:13px 12px}
+#diary #school-now button{padding:9px 12px;min-height:42px;white-space:nowrap}
+#diary #school-now small{display:block;letter-spacing:0;font:13px/1.6 system-ui;color:#acd2c2;margin:4px 0 0}
+#school-now section b{font-size:17px;color:#ffefcf}
+#diary #now-weather{width:100%;margin:14px 0 5px;background:linear-gradient(112deg,#3b6376,#204b4c);font-size:15px;color:#fff0cf}
+#diary #school-note button{width:100%;margin-top:9px}
+#diary #school-note p{line-height:1.65}
+#diary #now-game{width:100%;margin:8px 0;color:#ffe4a7;border-color:#d5ad6260}
+#diary #school-now p{text-align:center;font-size:13px;margin:14px auto 0}
+
+#diary #school-now .now-top button,#diary #school-now section button{width:auto;flex:0 0 auto}
+#school-now .now-top{margin-bottom:3px}
+#diary #school-now section button{min-width:86px}

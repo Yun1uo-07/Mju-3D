@@ -18,3 +18,5 @@ _restore_source/
 _restore_source_v2/
 pic/
 vid/
+# Local game snapshots
+/mju-life-world-0.*/

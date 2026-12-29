@@ -1,0 +1,83 @@
+/* Reuse the campus phone and native modal, including keyboard dismiss. */
+#diary:has(#commons){max-height:calc(94dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+#diary article:has(#commons){padding:16px 18px 19px}
+#diary article:has(#commons) #close-life{width:44px;min-height:44px;right:12px;top:12px}
+#diary #commons{font:15px/1.5 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+#diary #commons p{font-size:15px;line-height:1.55;margin:10px 0}
+#diary #commons .cc-hint,#diary #commons .cc-sub{font-size:13px;color:#afd2c8}
+#diary #commons .cc-sub{margin:5px 0 11px}
+#diary #commons .cc-quote{background:#1b403a;border-radius:12px;padding:13px;color:#ffedca}
+#diary #commons button,#diary #cc-relationship,#diary #cc-local,#diary #cc-return-home,#diary #wx-page .cc-ribbon button{
+ min-height:44px;min-width:44px;width:auto;height:auto;justify-content:center;
+ font:600 14px/1.35 system-ui,sans-serif;touch-action:manipulation;padding:8px;margin:0;
+ white-space:normal;overflow-wrap:anywhere;cursor:pointer;transition:background-color .13s
+}
+#diary #commons button:not(.go):hover{background-color:#316257}
+#diary #commons button:disabled{opacity:.57;cursor:default}
+#diary #commons button:not(:disabled):active{filter:brightness(.86)}
+#diary #commons button:focus-visible{outline:2px solid #ffc875;outline-offset:2px}
+#diary #commons>button,#diary #commons :is(#cc-peers,#cc-actions)>button{width:100%;margin-top:7px}
+#diary :is(#cc-relationship,#cc-local,#cc-return-home){display:flex;align-items:center;width:100%;margin:7px 0;gap:11px;color:#93e8cf}
+#diary #cc-local{color:#ffda94;background:#483b29}
+#diary #wx-page .cc-tools{margin-top:-7px}
+#diary #wx-page .cc-ribbon{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;margin-top:-7px}
+#diary #wx-page .cc-ribbon button{font-size:13px;padding:6px;color:#c8e8db}
+#diary #wx-page #cc-club{color:#ffdfa4;background:linear-gradient(120deg,#443420,#1b3631)}
+.cc-title,.cc-contact,.cc-row,.cc-look,.cc-colors{display:flex;align-items:center;gap:8px}
+.cc-title{font-size:19px;padding-right:41px;color:#ffdf9e}
+.cc-row{margin:8px 0}
+.cc-row>button{flex:1 1 0}
+.cc-look{justify-content:space-between;margin:11px 0;color:#eed4a1}
+.cc-look span,.cc-contact span{font-size:13px;color:#b7d7ca}
+.cc-contact{padding:12px 0;border-bottom:1px solid #94ddbd22}
+.cc-contact span{margin-right:auto}
+.cc-bond{position:relative;display:block;flex:1 1 auto;height:6px;border-radius:6px;background:#35504b;overflow:hidden}
+.cc-bond i{display:block;height:100%;background:#ecaa8c;border-radius:6px}
+#diary #commons .cc-list button{display:grid;grid-template-columns:3.2em 1fr 19% 2.4em;align-items:center;gap:5px;width:100%;margin-bottom:5px;text-align:left}
+.cc-list span{font-size:12px;color:#bddfd7}
+.cc-list strong{color:#ffd2b9}
+.cc-view{position:relative;overflow:hidden;border-radius:14px;border:1px solid #74988c55;background:#22403f}
+.cc-view canvas{display:block;width:100%;height:auto;touch-action:pan-y;cursor:grab}
+.cc-view canvas:active{cursor:grabbing}
+#diary #commons .cc-view button{position:absolute;bottom:6px;background:#092621b0;font-size:24px;padding:0;color:#fff2cf}
+#cc-left{left:6px}
+#cc-right{right:6px}
+.cc-colors{justify-content:center;gap:6px;margin:10px 0}
+#diary #commons .cc-colors button{position:relative;display:grid;place-items:center;padding:2px;flex:1 1 0;max-width:69px;border-color:#91d6bc33}
+#diary #commons .cc-colors button[aria-pressed=true]{border:2px solid #f9d487;background:#774e2c}
+.cc-colors i{position:absolute;inset:5px;display:block;border-radius:6px}
+.cc-colors span{position:absolute;inset:0;display:grid;place-items:center;color:white;text-shadow:0 1px 4px #000;font-size:20px}
+.cc-flip{display:grid;grid-template-columns:repeat(4,1fr);gap:7px}
+#diary #commons .cc-flip button{min-height:66px;background:#24554d;padding:3px}
+.cc-shutter{position:relative;height:42px;margin:14px 5px;background:linear-gradient(90deg,#24504d 33%,#ffc775 33% 67%,#24504d 67%);border-radius:8px}
+.cc-shutter i{position:absolute;top:-2px;bottom:-2px;transform:translateX(-50%);background:white;width:7px;border-radius:4px;box-shadow:0 1px 6px #1a362f}
+#diary .cc-trash{display:grid;place-items:center;min-height:100px;background:#204039;border-radius:12px}
+.cc-duel{padding:14px;margin:8px 0 14px;background:#1b3e37;border-radius:13px}
+@media(max-width:370px){
+ #diary article:has(#commons){padding:12px}
+ .cc-colors{gap:2px}
+ #diary #commons .cc-colors button{min-width:44px}
+ #diary #commons .cc-colors{margin-inline:-7px}
+ #diary #commons .cc-row button,#diary #commons .cc-contact button{font-size:13px;padding:6px}
+ .cc-title{font-size:17px}
+ #diary #commons .cc-contact{gap:5px}
+}
+
+/* Character controls share the campus phone, with a fixed footprint on touch. */
+#diary #wx-page .cast-pair{display:grid;gap:7px;grid-template-columns:auto 1fr;align-items:stretch;margin:8px 0}
+#diary #wx-page .cast-pair button{margin:0;min-height:46px;height:auto}
+#diary #wx-page #wx-characters{color:#ffe5ac;background:#514128;padding:7px 14px}
+#diary #wx-page .cast-pair #wx-now{min-width:0;white-space:normal;flex-wrap:wrap;gap:4px}
+#diary #commons .cast-stage{position:relative}
+.cast-stage>b{position:absolute;left:14px;top:12px;color:#d8efe7;font-size:15px;pointer-events:none}
+#diary #commons .cast-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:5px;margin:10px 0}
+#diary #commons .cast-grid button{display:flex;gap:5px;flex-direction:column;align-items:center;min-width:0;min-height:52px;padding:5px 0;font-size:13px;border:1px solid #a9e0b521}
+#diary #commons .cast-grid button[aria-pressed=true]{background:#275749;color:#fff3d5;border-color:#f6d296}
+.cast-grid i{width:19px;height:5px;background:var(--ink);border-radius:4px}
+.cast-visit{display:flex;align-items:center;justify-content:space-between;padding:10px 0 0;border-top:1px solid #62988d66}
+.cast-visit b,.cast-visit small{display:block}
+.cast-visit small{color:#cfddc0}
+#diary #commons .cast-visit button{color:#ffdb92}
+@media(max-height:620px){
+ #diary #commons .cast-stage .cc-view canvas{height:36dvh;object-fit:contain}
+}

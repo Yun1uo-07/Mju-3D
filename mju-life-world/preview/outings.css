@@ -1,0 +1,60 @@
+/* Only show the collection UI when the player explicitly opts into a task. */
+.life-top #book,#hud-quest:not(.has-task),#compass-target:empty{display:none!important}
+#diary #wx-page .wx-header{gap:6px;margin-bottom:7px;height:auto}
+#diary #wx-page #wx-weather{font:600 13px system-ui;background:#ffffff0c;color:#a7e6da;padding:0 9px;min-width:44px;border:1px solid #92dcbd3d;white-space:nowrap}
+#diary #wx-page .wx-header span{padding:5px 6px;white-space:nowrap;max-width:27%;overflow:hidden;text-overflow:ellipsis}
+#diary .out-tools{display:grid;grid-template-columns:1fr 1fr 1fr;gap:7px;margin:14px 0}
+#diary #wx-page .out-tools button,#diary .out-call button,#diary #out-page button,#diary #wx-page #wx-weather{
+ min-height:44px;min-width:44px;margin:0;line-height:1.4;touch-action:manipulation;justify-content:center
+}
+#diary #wx-page .out-tools button,#diary .out-call button{font-size:14px;padding:7px 3px;color:#d2faea;background:#215047;border:1px solid #45806e}
+#diary #wx-page .out-tools button:first-child{color:#ffdfa2;background:#463a24;border-color:#8d7145}
+#diary #wx-page button:focus-visible,#diary #out-page button:focus-visible{outline:2px solid #ffdf9b;outline-offset:2px}
+#diary #out-page button:active{filter:brightness(.86)}
+#diary .out-call{display:flex;align-items:center;gap:11px;margin:10px 0 0}
+#diary .out-call button{flex:1}
+#diary #out-page{text-align:left;color:#fff2db}
+#diary #out-page h2{display:flex;align-items:baseline;justify-content:space-between;font-size:24px;line-height:1.4;margin:9px 0 14px}
+#diary #out-page h2 em{font-size:16px;color:#fadc9d;overflow-wrap:anywhere;max-width:50%}
+#diary #out-page small{font-size:13px;letter-spacing:.02em;color:#bbd4c8;line-height:1.5}
+#diary #out-page p{font-size:15px;line-height:1.6;margin:8px 0 12px}
+#diary #out-page button{font-size:15px;padding:9px 10px}
+#diary #out-page button:disabled{opacity:.58;cursor:default}
+#diary #out-page>button{margin:6px 0 10px;width:100%}
+#diary .out-stop,.out-story{margin:12px 0;padding:15px;background:#153731;border:1px solid #3e6758;border-radius:14px}
+#diary .out-stop small{float:right}
+#diary .out-stop p{color:#b9d8ce}
+#diary .out-row,.out-picks{display:flex;gap:9px;margin:9px 0}
+#diary :is(.out-row,.out-picks) button{flex:1}
+#diary .out-item{border-bottom:1px solid #c3e9d023;display:flex;align-items:center;gap:8px;padding:13px 0}
+#diary #out-page .out-item button{width:auto;flex:none;font-size:14px;white-space:nowrap}
+#diary .out-item .out-dish{flex:1}
+.out-dish{display:flex;align-items:center;gap:9px;font-size:15px;white-space:nowrap}
+.out-dish i{display:inline-block;width:36px;height:36px;position:relative}
+.out-dish .bowl:before,.out-dish .bowl:after{content:"";position:absolute}
+.bowl:before{left:1px;bottom:4px;height:17px;width:34px;background:linear-gradient(#fff6df 20%,#378197 22% 34%,#f4dda8 36%);border-radius:2px 2px 18px 18px}
+.bowl:after{width:30px;height:12px;bottom:21px;left:3px;border-radius:15px 15px 0 0;background:radial-gradient(circle at 67% 30%,#df6a30 13%,transparent 17%),radial-gradient(ellipse at 21% 56%,#87b26a 17%,transparent 21%),repeating-linear-gradient(70deg,#f6ba5e 0 2px,#ffe697 3px 4px)}
+.dish1:after{background:radial-gradient(circle at 30% 83%,#fff5dc 32%,transparent 35%),radial-gradient(circle at 67% 80%,#e6b171 36%,transparent 38%)}
+.dish2:before{height:27px;left:7px;width:22px;background:linear-gradient(130deg,#fbd995,#b16530);border-radius:3px 3px 7px 7px;border-top:4px solid #fff2c6}
+.dish2:after{bottom:12px;left:7px;width:22px;height:11px;background:#e5f1d4;border-radius:0}
+#diary .out-tray{display:flex;align-items:center;gap:5px;list-style:none;margin:16px 0;padding:10px;background:#0b2422;border:1px solid #537269;border-radius:15px}
+#diary .out-tray li{display:grid;place-items:center;flex:1;min-width:0;height:78px;border-radius:9px;color:#ffdc93;background:#1c4136;font-size:19px}
+#diary .out-tray .next{outline:2px solid #f8cf87;background:#4d3c28}
+#diary :is(.out-tray,.out-picks) .out-dish{flex-direction:column;gap:4px;font-size:14px}
+@media(max-width:420px){
+ #diary article:has(#out-page){padding:18px 15px}
+ #diary #wx-page .wx-header b{font-size:15px;letter-spacing:0;white-space:nowrap}
+ #diary #wx-page .wx-header{margin-right:40px;gap:4px}
+ #diary #wx-page .wx-header time{font-size:12px}
+ #diary #wx-page #wx-weather{font-size:12px;padding:3px 6px}
+ #diary #out-page .out-item button,#diary #out-page .out-picks button{padding:7px}
+ #diary .out-item{gap:5px}
+ #diary .out-item .out-dish{gap:4px}
+}
+@media(max-width:365px){
+ #diary #wx-page .wx-header b{display:none}
+ #diary #wx-page .out-tools button{font-size:13px}
+ #diary .out-item .out-dish{flex-direction:column;gap:0}
+ #diary :is(.out-tray,.out-picks) .out-dish{font-size:12px}
+ #diary .out-tray{gap:4px;padding:6px}
+}

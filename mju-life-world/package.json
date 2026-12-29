@@ -1,0 +1,45 @@
+{
+  "name": "mju-life-world",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "assets": "python scripts/lite-assets.py",
+    "build": "node build.mjs",
+    "room": "node room.cjs --lan --open",
+    "bench": "node scripts/lite-bench.mjs lite 3",
+    "test:022": "node --test scripts/friends-check.cjs && node scripts/cast-play.mjs && node scripts/cast-play.mjs --phone && node scripts/cast-room.mjs && node scripts/cast-compat.mjs",
+    "test:020": "node --test scripts/friends-check.cjs && node scripts/rhythm-rules.mjs && node scripts/rhythm-play.mjs && node scripts/rhythm-play.mjs --phone && node scripts/baton-room.mjs",
+    "test:019": "node --test scripts/friends-check.cjs && node scripts/duty-rules.mjs && node scripts/duty-play.mjs && node scripts/duty-play.mjs --phone && node scripts/sprint-room.mjs",
+    "test:league": "node scripts/league-check.mjs && node scripts/league-check.mjs --phone && node scripts/league-room.mjs",
+    "test:stairs": "node scripts/stair-motion.mjs && node scripts/stair-motion.mjs --phone",
+    "test:teaching17": "node scripts/paths17.mjs && node scripts/paths17.mjs --phone && npm run test:survey",
+    "test:survey": "node scripts/survey-board-check.mjs && node scripts/survey-check.mjs && node scripts/survey-check.mjs --phone --lan && node scripts/survey-walk.mjs",
+    "test:term": "node scripts/term-rules.mjs && node scripts/term-play.mjs && node scripts/term-play.mjs --lan",
+    "test:commons": "node scripts/commons-rules.mjs && node scripts/commons-play.mjs && node scripts/commons-play.mjs --lan",
+    "test:outings": "node scripts/outing-rules.mjs && node scripts/outing-play.mjs && node scripts/outing-play.mjs --lan",
+    "test:daily": "node scripts/daily-rules.mjs && node scripts/daily-play.mjs && node scripts/daily-play.mjs --lan",
+    "test:play": "node scripts/play-rules.cjs && node scripts/play-court.mjs && node scripts/play-court.mjs --lan && node scripts/play-cats.mjs",
+    "test:camera": "node scripts/camera-play.mjs",
+    "test:driver": "node scripts/driver-rules.mjs && node scripts/driver-play.mjs && node scripts/driver-play.mjs --lan",
+    "test:world": "node scripts/world-rules.mjs && node scripts/road-probe.mjs && node scripts/world-play.mjs && node scripts/world-room.mjs",
+    "test:room": "node scripts/friends-check.cjs && node scripts/lite-room-check.cjs",
+    "test:friends": "node scripts/friends-play.mjs",
+    "test": "node --test scripts/friends-check.cjs && node scripts/lite-room-check.cjs && node scripts/commons-rules.mjs && node scripts/duty-rules.mjs && node scripts/rhythm-rules.mjs",
+    "test:mobile:recovery": "node scripts/mobile-recovery.mjs",
+    "test:mobile": "node scripts/lite-check.mjs --mobile",
+    "test:lan": "node scripts/demo.mjs lan",
+    "release": "python scripts/lite-release.py",
+    "test:game": "node scripts/lite-game-check.mjs",
+    "test:launcher": "node scripts/lite-launcher-check.cjs"
+  },
+  "dependencies": {
+    "lucide": "0.511.0",
+    "three": "0.170.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12",
+    "playwright-core": "1.56.1"
+  },
+  "version": "0.22.0",
+  "license": "MIT"
+}
