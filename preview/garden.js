@@ -1,5 +1,6 @@
+import {sprayAtlas} from './leaf-atlas.js'
 import * as T from 'three';
-import {broadleafGeometry,twigMaterial,localBatches} from './trees.js';
+import {broadleafGeometry,farCanopyGeometry,metasequoiaGeometry,addFoliageSSS,twigMaterial,localBatches} from './trees.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 function seeded() {
@@ -7,112 +8,36 @@ function seeded() {
   return () => ((seed = Math.imul(1664525, seed) + 1013904223 >>> 0) / 4294967296);
 }
 
-// Irregular clustered crowns share geometry. Darken the underside and vary branches
-// per species, then vary height, yaw and foliage colour at each planting point.
-function crown(random, pine, shrub, detail=false) {
-  const clusters = [];
-  const count = pine ? 3 : shrub ? 1 : 5;
-  for (let i = 0; i < count; i++) {
-    const a = i * 2.4;
-    const r = (i ? 1.96 : 2.78) * (0.94 + random() * 0.26);
-    const part = pine ? new T.ConeGeometry(2.75 - i * 0.42, 5.4, 8, 1).toNonIndexed()
-      : new T.IcosahedronGeometry(shrub?3.6:r, detail?2:0);
-    if (pine) part.translate(0, 4.8 + 1.92*i, 0);
-    else {
-      part.scale(1, i ? 1.08 : 1.16, 1);
-      part.translate(i ? Math.cos(a)*2 : 0, i ? 5.2 + random()*1.65 : 7.35, i ? Math.sin(a)*2 : 0);
-    }
-    const v = part.attributes.position;
-    const colors = [];
-    const tint = 0.8 + random()*0.24;
-    for (let j=0; j<v.count; j++) {
-      const x=v.getX(j), y=v.getY(j), z=v.getZ(j);
-      const speckle=detail?.89+.18*Math.sin(x*19+y*15+z*6):1;
-      const f = Math.min(0.97, (0.25 + (y-2.2)*0.125)*tint*speckle);
-      colors.push(f * (0.89 + 0.13*f), f, f * (1.22 - f*0.2));
-      const d = pine ? 1 : 1 + Math.sin(3*x+5*z+2*y)*(detail?.114:.069);
-      v.setXYZ(j, x*d, y, z*d);
-      // Smooth a portion of the flat normals for soft, round treetops.
-      if (!pine) {
-        const n=part.attributes.normal;
-        const dir=new T.Vector3(x, y-5.5, z).normalize();
-        dir.lerp(new T.Vector3().fromBufferAttribute(n,j),0.45).normalize();
-        n.setXYZ(j,dir.x,dir.y,dir.z);
-      }
-    }
-    part.setAttribute('color', new T.Float32BufferAttribute(colors.map(x=>Math.min(1,x)),3));
-    clusters.push(part);
-  }
-  return mergeGeometries(clusters);
-}
-
-// Broadleaf trees at the pedestrian viewpoints share one dappled texture.
-function canopyTexture() {
-  const c=document.createElement('canvas');c.width=512;c.height=256;
-  const ctx=c.getContext('2d'), rand=seeded();
-  ctx.fillStyle='#e2e9d6';ctx.fillRect(0,0,512,256);
-  for(let k=0;k<7800;k++){
-    const x=rand()*512,y=rand()*256,t=rand(),r=1.5+rand()*5;
-    ctx.fillStyle=t<.3?'#47553455':t<.6?'#fffddc80':'#fafde94a';
-    ctx.beginPath();ctx.ellipse(x,y,r,.5*r,rand()*Math.PI,0,2*Math.PI);ctx.fill();
-  }
-  const tex=new T.CanvasTexture(c);
-  tex.colorSpace=T.SRGBColorSpace;
-  tex.wrapS=T.RepeatWrapping;
-  return tex;
-}
-
 function blob() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
-  const ctx = c.getContext('2d'), grad = ctx.createRadialGradient(32,32,0,32,32,32);
+  const ctx = c.getContext('2d',{willReadFrequently:true}), grad = ctx.createRadialGradient(32,32,0,32,32,32);
   grad.addColorStop(0,'#ffffff'); grad.addColorStop(0.48,'#ffffff99'); grad.addColorStop(1,'#ffffff00');
   ctx.fillStyle = grad; ctx.fillRect(0,0,64,64);
   return new T.CanvasTexture(c);
 }
 
-function mountainRange(scene, random) {
-  // Distant landforms for the horizon only. No elevation data is used inside campus.
-  const points = [], colors = [], indices = [];
-  for (let i=0; i<360; i++) {
-    const a=i*Math.PI/180, d=1670+180*Math.sin(a*5);
-    const height = 260+68*Math.sin(6*a)+44*Math.cos(13*a)+29*Math.cos(21*a)+random()*17;
-    for(let j=0; j<3; j++) {
-      const r=d+230*j;
-      points.push(r*Math.cos(a), j===2 ? height : j ? height*.48 : -9, r*Math.sin(a));
-      colors.push(0.105+j*0.02,0.28+j*0.028,0.28+j*0.048);
-      const p=i*3+j, n=((i+1)%360)*3+j;
-      if (j<2) indices.push(p,p+1,n,n,p+1,n+1);
-    }
-  }
-  const g=new T.BufferGeometry();
-  g.setAttribute('position', new T.Float32BufferAttribute(points,3));
-  g.setAttribute('color', new T.Float32BufferAttribute(colors,3));
-  g.setIndex(indices);
-  const hills=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:.64}));
-  scene.add(hills);
-  const floor = new T.Mesh(new T.CircleGeometry(2650,90),new T.MeshLambertMaterial({color:0x58723e}));
-  floor.rotation.x=-Math.PI/2; floor.position.y=-0.33;
-  scene.add(floor);
-}
-
-export function plantGarden(scene, points, grovePoints, lamps, bark) {
+export function plantGarden(scene, points, grovePoints, lamps, bark, boardwalk=[]) {
   const random=seeded(), garden=new T.Group();
   garden.name='青芝河与中央花园';
   scene.add(garden);
+  points=points.concat([[359,413,1.06,4],[367,414,.93,4],[377,413,1.13,4],[384,410,1,4]])
+   .filter(([x,z])=>!(x>231&&x<255&&z>-193&&z<-179&&Math.abs(x-243)<8))
+   .filter(([x,z])=>Math.hypot(x-176.6,z-58.72)>2.5 && Math.hypot(x-183.55,z-77.17)>2.5 && Math.hypot(x-187.37,z-63.0)>3.5 && Math.hypot(x-85.04,z-67.74)>3.5)
+  const local=localBatches();
   const avenue=[], hardwood=[], pines=[], shrubs=[], trunks=[], shadows=[], flowers=[];
   for (const [x,z,k,type] of points) {
-    const pine = type===3 || (type===0 && random()<0.08);
+    const pine = type===3 || (type===0 && (random()<0.14 || (x<-160&&x>-360&&z>-820&&z<-520&&random()<0.42)));
     const h = k * (type===1 ? 0.88 : type===2 ? 1.12 : 1.02);
     const data = {x,z,h,angle:random()*6.28};
     trunks.push(data);
     shadows.push({...data,h:pine?h*0.72:h});
     if(pine) pines.push(data);
-    else if(type===4 || (x>230 && x<385 && z>80 && z<340) ||
+    else if(type===4 || type===5 || (x>230 && x<385 && z>80 && z<340) ||
             (Math.abs(x)<92 && Math.abs(z)<76) || Math.hypot(x-460,z-815)<62) avenue.push(data);
     else if ((type===1 || type===2 || Math.hypot(x-138,z-243)<150) && random()<0.137) flowers.push(data);
     else hardwood.push(data);
-    if (type!==1 && random()<0.65) {
+    if (type!==1 && type!==5 && random()<0.65) {
       const a = data.angle;
       for(let i=0;i<3;i++) shrubs.push({
         x:x+Math.sin(a+i)*1.78, z:z+Math.cos(a+i)*1.78,
@@ -131,6 +56,10 @@ export function plantGarden(scene, points, grovePoints, lamps, bark) {
   }
   // Trimmed hedges lining the entrance and the round reflecting pool.
   for(const side of [-1,1]){
+    for(let i=0;i<14;i++){
+      shrubs.push({x:-264.33+side*(5.85+.89*i),z:-796.46-.38*Math.sin(i),
+        h:.21+.079*Math.cos(i*2.56),angle:i*.98});
+    }
     for(let i=0;i<14;i++){
       shrubs.push({x:-256+side*(8.1+.93*i),z:183.6+Math.sin(.78*i)*.5,
         h:.22+random()*.14,angle:random()*6.28});
@@ -159,24 +88,45 @@ export function plantGarden(scene, points, grovePoints, lamps, bark) {
     m.castShadow=!shade && kind!=='shrub';
     m.receiveShadow=!shade;
     garden.add(m);
+    if(kind==="lime")local.add(m,items,110);
+    else if(kind==="shade")local.add(m,items,177);
     return m;
   }
   batch(new T.PlaneGeometry(13,13).rotateX(-Math.PI/2),new T.MeshBasicMaterial({
     color:0x132d1c, transparent:true, opacity:0.49, depthWrite:false, map:blob()
   }), shadows,null,'shade');
   const trunk=new T.MeshStandardMaterial({...bark,roughness:.94});
-  batch(new T.CylinderGeometry(.072,.28,6.42,8).translate(0,3.21,0),trunk,trunks);
-  const foliage=new T.MeshLambertMaterial({vertexColors:true,map:canopyTexture()});
-  const local=localBatches(), twig=twigMaterial();
+  const trees=batch(new T.CylinderGeometry(.072,.28,6.42,8).translate(0,3.21,0),trunk,trunks)
+  const farStem=new T.CylinderGeometry(.081,.25,6.36,4,1,true).translate(0,3.18,0)
+  local.add(trees,trunks,124,farStem)
+  // Keep the old library entry accessible and retain shrubs on the flanks.
+  for(let j=shrubs.length-1;j>=0;j--){
+    const {x,z}=shrubs[j],dx=x-53.57,dz=z-31.41
+    const byWater=z>418&&z<472&&boardwalk.some(([a,b])=>(x-a)**2+(z-b)**2<3.85**2)
+    if(byWater||(Math.abs(.557*dx+.83*dz)<7.9&&Math.abs(-.83*dx+.557*dz-11)<13))shrubs.splice(j,1)
+  }
+  const painted=trunks.filter((_,i)=>points[i][3]===5);
+  if(painted.length)batch(new T.CylinderGeometry(.252,.294,1.39,8).translate(0,.695,0),
+    new T.MeshStandardMaterial({color:0xc8c7bc,roughness:.89}),painted,null,"lime");
+  const foliage=addFoliageSSS(new T.MeshLambertMaterial({vertexColors:true,map:sprayAtlas(),side:T.DoubleSide,alphaTest:.32,alphaToCoverage:true}));
+  // Far trees use crossed leafy alpha-tested cards instead of faceted octahedron balls.
+  const farFoliage=addFoliageSSS(new T.MeshLambertMaterial({vertexColors:true,map:sprayAtlas(),side:T.DoubleSide,alphaTest:.32,alphaToCoverage:true,color:0xf0f5ea}));
+  const twig=twigMaterial();
   for(const [style,items] of [hardwood,avenue].entries()){
     const tree=broadleafGeometry(style);
-    batch(tree.core,foliage,items,[0x4f7733,0x477e3b,0x5b8a34,0x346444,0x416432,0x658834]);
+    const dense=batch(tree.core,foliage,items,[0x587443,0x4d734a,0x627d43,0x426b4a,0x435f3d,0x66814a]);
+    const small=farCanopyGeometry(style);
+    local.add(dense,items,148,small,farFoliage)
     const branches=batch(tree.wood,trunk,items);
     const tips=batch(tree.leaves,twig,items,[0x98ba6b,0xaede83,0x73994d,0x87bc67,0x96ac73,0xa2bb58]);
-    local.add(branches,items,164);
-    local.add(tips,items,245);
+    local.add(branches,items,108);
+    local.add(tips,items,156);
   }
-  batch(crown(random,true,false).scale(.84,1,.84),foliage,pines,[0x315e49,0x3e6545,0x416844]);
+  // Tall metasequoia / eucalyptus spires with subtle warm russet seasonal accents seen in aerial footage.
+  const spireGeo=metasequoiaGeometry();
+  const spireFar=farCanopyGeometry(1).scale(.72,1.25,.72);
+  const spireBatch=batch(spireGeo,farFoliage,pines,[0x355f44,0x3f6945,0x497246,0x587643,0x8c5a37,0x765a38]);
+  local.add(spireBatch,pines,180,spireFar,farFoliage);
   // Drooping sprays and a tapering tip break up the silhouette of conifers.
   const sprays=[];
   for(let level=0;level<9;level++){
@@ -192,20 +142,44 @@ export function plantGarden(scene, points, grovePoints, lamps, bark) {
     }
   }
   local.add(batch(mergeGeometries(sprays),twig,pines,[0x548778,0x709a73,0x76a476]),pines,264);
-  const bush=crown(random,false,true,true);
-  const undergrowth=batch(bush,foliage,shrubs,[0x87a950,0x55803a,0x89a74f,0x54794a,0x5a793c],'shrub');
-  const fringe=broadleafGeometry(0).leaves;
-  fringe.scale(.72,1,.72);
+  // Low hedges have a distinct top plane and open, scalloped margins.
+  const tufts=[]
+  for(let j=0;j<9;j++){
+    const a=j*2.39996,r=j===0?0:1.5+.53*Math.cos(j)
+    const patch=new T.PlaneGeometry(4.5,3.04)
+    patch.rotateX(j%3===0?-1.26:-.25).rotateY(-a+Math.PI*.5)
+    patch.translate(Math.cos(a)*r,5.05+(j%3===0?.86:.22)*Math.cos(j*.39),Math.sin(a)*r)
+    const normal=patch.attributes.normal,colors=[]
+    for(let k=0;k<4;k++){
+      normal.setXYZ(k,Math.cos(a)*.43,.90,Math.sin(a)*.43)
+      const f=k<2?.98:.57
+      colors.push(f*.96,f,f*.88)
+    }
+    patch.setAttribute('color',new T.Float32BufferAttribute(colors,3));tufts.push(patch)
+  }
+  const bush=mergeGeometries(tufts);
+  const undergrowth=batch(bush,farFoliage,shrubs,[0x87a950,0x55803a,0x89a74f,0x54794a,0x5a793c],'shrub');
+  // Edge sprigs follow the hedge surface instead of the high crown.
+  const sprigs=[]
+  for(let i=0;i<36;i++){
+    const a=2.4*i,b=(i+.5)/36,r=3.29*Math.sqrt(1-b*b)
+    const f=new T.PlaneGeometry(2.29,2.46)
+    f.rotateZ(Math.sin(i)*.57);f.rotateX(-.52+b*.77);f.rotateY(-a+Math.PI*.5)
+    f.translate(Math.cos(a)*r,4.31+b*2.58,Math.sin(a)*r)
+    f.setAttribute('color',new T.Float32BufferAttribute(Array(12).fill(.7+.28*b),3));sprigs.push(f)
+  }
+  const fringe=mergeGeometries(sprigs);
   const hedgeTips=batch(fringe,twig,shrubs,[0x98ae63,0x93b078,0xb6be73],'shrub');
   hedgeTips.castShadow=false;
-  local.add(hedgeTips,shrubs,94);
+  local.add(hedgeTips,shrubs,58);
+  local.add(undergrowth,shrubs,112);
   const flowering=broadleafGeometry(0);
   const bloom = batch(flowering.core,foliage,flowers,[0xa77373,0xac847c,0xce8992,0x856854]);
   const blossomMat=twig.clone();
   // Reuse the twig alpha mask with a neutral base so spring petals keep their colour.
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=256;
-  const ctx=canvas.getContext('2d');
+  const ctx=canvas.getContext('2d',{willReadFrequently:true});
   ctx.drawImage(twig.map.image,0,0);
   ctx.globalCompositeOperation='source-in';ctx.fillStyle='#fff6f4';ctx.fillRect(0,0,256,256);
   blossomMat.map=new T.CanvasTexture(canvas);blossomMat.map.colorSpace=T.SRGBColorSpace;
@@ -215,20 +189,35 @@ export function plantGarden(scene, points, grovePoints, lamps, bark) {
   local.add(petals,flowers,224);
   local.add(green,flowers,224);
   local.add(batch(flowering.wood,trunk,flowers),flowers,135);
+  local.add(bloom,flowers,144,farCanopyGeometry(0),farFoliage);
   const pink = bloom.instanceColor?.clone();
-  // Low-detail tree masses fill the surroundings while keeping the campus outlines intact.
-  const distant = grovePoints.map(([x,z])=>({x,z,angle:random()*6.28,h:0.61+random()*1.28}));
-  const thicket=flowering.core.clone().scale(2.22,1.46,2.22).translate(0,-6.8,0);
-  const groves=batch(thicket,foliage,distant,[0x4a7847,0x5c844a,0x588855,0x557c46,0x6a9952]);
-  groves.castShadow=false;
+  // A tree beyond the campus boundary can still be a foreground object.
+  // Give the outer stands real trunks and layered crowns, including at bridge exits.
+  const groves=new T.Group();groves.name='校界林带';garden.add(groves)
+  const distant=grovePoints.map(([x,z])=>({x,z,angle:random()*6.28,h:.76+random()*.58}))
+  const edge=broadleafGeometry(0)
+  const edgeBatch=(geo,material,tints,radius,lod)=>{
+    const m=batch(geo,material,distant,tints)
+    groves.add(m);m.name='岸边乔木';m.castShadow=radius<=97
+    local.add(m,distant,radius,lod,material===foliage?farFoliage:material)
+  }
+  const low=farCanopyGeometry(0).scale(1.12,1.0,1.12)
+  edgeBatch(edge.core,foliage,[0x4c733d,0x58804a,0x5a7946,0x3e652e,0x6a894a],140,low)
+  edgeBatch(edge.leaves,twig,[0x9db877,0x8aca6d,0x87b863,0x86ae6b],148)
+  const stem=new T.CylinderGeometry(.09,.29,6.6,6,1,true).translate(0,3.18,0)
+  edgeBatch(mergeGeometries([stem,edge.wood]),trunk,null,84,stem)
+  const groundShade=batch(new T.PlaneGeometry(10,10).rotateX(-Math.PI/2),
+    new T.MeshBasicMaterial({color:0x1a3726,transparent:true,opacity:.4,depthWrite:false,map:blob()}),
+    distant.map(t=>({...t,h:t.h*.87})),null,'shade')
+  groves.add(groundShade)
   const glows=batch(new T.PlaneGeometry(13,13).rotateX(-Math.PI/2).translate(0,0.18,0),
     new T.MeshBasicMaterial({color:0xffba50,transparent:true,opacity:0,depthWrite:false,map:blob(),blending:T.AdditiveBlending}),
     lamps.map(([x,,z])=>({x,z,h:1,angle:0})),null,'shade');
-  mountainRange(scene, random);
+
   return {
-    group:garden,groves,
-    detail(pos){
-      local.update(pos);
+    group:garden,groves,planting:{avenue,hardwood,flowers,pines,shrubs,distant},
+    detail(pos,cam){
+      local.update(pos,cam);
       undergrowth.visible=pos.y<170;
     },
     lighting(time){
@@ -250,7 +239,7 @@ function hotelSigns(signs) {
   function panel(s,y,d,width,height,draw) {
     const c=document.createElement('canvas');
     c.width=512;c.height=Math.round(512*height/width);
-    const ctx=c.getContext('2d');
+    const ctx=c.getContext('2d',{willReadFrequently:true});
     ctx.fillStyle=ctx.strokeStyle='#eeb650';
     ctx.textAlign='center';ctx.textBaseline='middle';
     draw(ctx,c.height);
@@ -288,22 +277,22 @@ export function addSigns(scene, meta) {
     const entry = b.entrances[0];
     if (!entry?.outward) continue;
     const [x,,z]=entry.pos, [nx,nz]=entry.outward;
-    const library=b.mapid==='04063';
+    if(b.mapid==='04063')continue; // The only external library sign stands at the right pier.
     const c=document.createElement('canvas');
     c.width=1024; c.height=180;
-    const ctx=c.getContext('2d');
-    if(!library) { ctx.fillStyle='#20424c'; ctx.fillRect(0,0,c.width,c.height); }
+    const ctx=c.getContext('2d',{willReadFrequently:true});
+    ctx.fillStyle='#20424c'; ctx.fillRect(0,0,c.width,c.height);
     ctx.textAlign='center'; ctx.textBaseline='middle';
     ctx.font='bold 114px KaiTi, STKaiti, serif';
-    ctx.fillStyle=library?'#ffe5a6':'#fff8d8';
-    ctx.fillText(library?'闽 江 大 学 图 书 馆':b.name,512,94,980);
+    ctx.fillStyle='#fff8d8';
+    ctx.fillText(b.name,512,94,980);
     const texture=new T.CanvasTexture(c); texture.colorSpace=T.SRGBColorSpace;
     const mat=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false});
-    const w=library?16:4.8;
+    const w=4.8;
     const sign=new T.Mesh(new T.PlaneGeometry(w,w*c.height/c.width),mat);
     sign.rotation.y=Math.atan2(nx,nz);
-    const d=library ? .24 : .53;
-    sign.position.set(x+d*nx, library?15.8:3.02, z+d*nz);
+    const d=.53;
+    sign.position.set(x+d*nx, 3.02, z+d*nz);
     sign.name=b.mapid;
     signs.add(sign);
   }
@@ -311,7 +300,7 @@ export function addSigns(scene, meta) {
     for(const [u,dir,title] of [[-33.45,1,'西 区'],[12.48,-1,'东 区 · 大 厅']]) {
       const c=document.createElement('canvas');
       c.width=512;c.height=74;
-      const ctx=c.getContext('2d');
+      const ctx=c.getContext('2d',{willReadFrequently:true});
       ctx.font='bold 54px "Microsoft YaHei", sans-serif';
       ctx.textAlign='center';ctx.fillStyle='#fff9dd';ctx.fillText(title,256,56);
       const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
@@ -324,28 +313,47 @@ export function addSigns(scene, meta) {
     }
   }
   if(meta.version>=8) {
+    // Opposing faces and repeated directory legends can use the same ink.
+    // A half-metre sign needs far less texture area than the dorm lettering.
+    const inks=new Map()
     function letters(name,text,width,height,color,bg) {
-      const c=document.createElement('canvas');
-      c.width=1024;c.height=Math.round(1024*height/width);
-      const ctx=c.getContext('2d');
-      if(bg){ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height)}
-      ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle';
-      ctx.font='bold '+Math.round(c.height*.84)+'px "Microsoft YaHei", Arial, sans-serif';
-      ctx.fillText(text,512,c.height*.5,990);
-      const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
-      const sign=new T.Mesh(new T.PlaneGeometry(width,height),
-        new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,alphaTest:.32}));
-      sign.name=name;signs.add(sign);
-      return sign;
+      const key=[text,width,height,color,bg].join('|')
+      let material=inks.get(key)
+      if(!material){
+        const c=document.createElement('canvas')
+        c.width=width<1?256:1024;c.height=Math.round(c.width*height/width)
+        const ctx=c.getContext('2d',{willReadFrequently:true})
+        if(bg){ctx.fillStyle=bg;ctx.fillRect(0,0,c.width,c.height)}
+        ctx.fillStyle=color;ctx.textAlign='center';ctx.textBaseline='middle'
+        ctx.font='bold '+Math.round(c.height*.84)+'px "Microsoft YaHei", Arial, sans-serif'
+        ctx.fillText(text,c.width*.5,c.height*.5,c.width*.967)
+        const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
+        material=new T.MeshBasicMaterial({map,transparent:true,depthWrite:false,alphaTest:.32})
+        inks.set(key,material)
+      }
+      const sign=new T.Mesh(new T.PlaneGeometry(width,height),material)
+      sign.name=name;signs.add(sign)
+      return sign
+    }
+    const residence=letters('04056','⑤  学 生 公 寓',4.48,.62,'#af791d');
+    residence.position.set(-264.33,5.82,-798.86);
+    const led=letters('04056','防灾避险，防患未然',4.12,.37,'#f54a35');
+    led.position.set(-264.33,4.98,-804.11);
+    for(const [wing,x,z] of meta.teaching_directories||[]){
+      const id='0400'+wing[0];
+      for(const side of [-1,1]){
+        for(const [line,y,h] of [[wing,2.21,.39],['教学楼',1.78,.17],['TEACHING',1.57,.082],['MJU',.47,.122]]){
+          const face=letters(id,line,.544,h,'#f6f6ef');
+          face.position.set(x,y,z+.103*side);
+          if(side<0)face.rotation.y=Math.PI;
+        }
+      }
     }
     for(const off of [-9.53,9.53])for(const t of [-16,16]){
       const sign=letters('04043','M  J  U',10.7,3.9,'#3991bc');
       sign.position.set(-224.77+.829*off-.5592*t,8.955,-411.97-.5592*off-.829*t);
       sign.rotation.x=-Math.PI/2;sign.rotateZ(-56*Math.PI/180);
     }
-    const centre=letters('04011','融 侨 文 体 中 心',9.65,1.31,'#e8e9e1','#1e4667');
-    centre.position.set(.829038*-48.25+.559193*56,5.97,.559193*48.25+.829038*56);
-    centre.rotation.y=Math.atan2(.829038,-.559193);
   }
   if(meta.buildings.some(b=>b.hotel)) hotelSigns(signs);
   scene.add(signs);

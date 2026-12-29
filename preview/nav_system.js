@@ -3,7 +3,7 @@ import {readAsset} from './assets.js';
 /**
  * 3D Glowing Campus Path Navigation System (A* on walk_graph.json + Indoor Room Bridge).
  *
- * Uses the exact same 34,358-node campus pedestrian graph as the Mju App (`walk.json`),
+ * Uses the campus pedestrian graph with local detours from road_network.py,
  * converted seamlessly to glTF world coordinates (X=East, Z=-North):
  *   - Outdoor shortest path via binary-heap A* (< 5ms)
  *   - Seamless final bridge into building entrance -> floor elevation -> classroom doorway

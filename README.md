@@ -1,23 +1,48 @@
 # 闽大同游 · Mju-3D
 
-在浏览器里逛闽江大学校本部。从南门出发，穿过教学楼的风雨连廊，再到青芝河边看日落。
+[**进入校园 · 在线单机**](https://yun1uo-07.github.io/Mju-3D/)　 ·　 [下载离线版](https://github.com/Yun1uo-07/Mju-3D/releases/latest/download/MJU-Life-World-Solo.zip)　 ·　 [Windows 联机包](https://github.com/Yun1uo-07/Mju-3D/releases/latest/download/MJU-Life-World-LAN-win64.zip)　 ·　 [图文教程](docs/PLAY.md)
 
-**[在线漫游 · 经典版](https://yun1uo-07.github.io/Mju-3D/#gate)**　·　**[单机与联机 · 开放校园](mju-life-world/README.md)**　·　[观看 42 秒巡游](https://github.com/Yun1uo-07/Mju-3D/releases/download/v1.0.0/Mju-3D-tour.mp4)
+从闽江大学南门出发，和奶娃、奶蛋一起逛校园。沿中轴走到芙蓉广场，坐上 6 号「小白」，也可以钻进教学楼，找找下一节课的教室。
 
-[![闽江大学校本部鸟瞰，中央花园两侧是教学楼，远处是图书馆](docs/images/campus.jpg)](https://yun1uo-07.github.io/Mju-3D/)
+[![点击进入单机版。奶娃站在南门校名石前，右下角可开启去芙蓉广场的自动漫游](docs/images/pages-desktop-entry.jpg)](https://yun1uo-07.github.io/Mju-3D/)
 
-## 和同学一起玩
+## 第一次来，试试这条路
 
-[开放校园 0.22.0](mju-life-world/README.md) 支持离线单机和最多 6 人联机。房主在电脑上开房，同学连上同一 Wi-Fi 就能扫码加入。选奶娃或奶蛋，开 6 号「小白」接朋友，或一起去致强田径场跑接力。
+打开 [1B 到二教](https://yun1uo-07.github.io/Mju-3D/#walk1B)，点右下角 **沿风雨廊去二教 C 座**。角色会自己走完全程。想在廊下停一停，再点一次就能暂停。
 
-## 找教室，逛校园
+| [一教到二教 · 风雨廊](https://yun1uo-07.github.io/Mju-3D/#walk2C) | [二教到三教 · 风雨廊](https://yun1uo-07.github.io/Mju-3D/#walk3C) |
+| --- | --- |
+| [![一教与二教之间的浅色地砖、廊柱和石凳](docs/images/gallery-desktop-walk2C.jpg)](https://yun1uo-07.github.io/Mju-3D/#walk2C) | [![从二教望向三教的风雨廊](docs/images/gallery-desktop-walk3C.jpg)](https://yun1uo-07.github.io/Mju-3D/#walk3C) |
 
-用电脑或手机打开经典版，搜索 `3A101` 找教室，或直接去[风雨连廊](https://yun1uo-07.github.io/Mju-3D/#gallery)、[博学广场](https://yun1uo-07.github.io/Mju-3D/#boxue)和[青芝河](https://yun1uo-07.github.io/Mju-3D/#river)。
+想自己走，用 **WASD** 移动，按 **V** 换视角，**F** 骑车，**E** 互动。手机上用左下摇杆移动，右手拖动画面。点游戏里的「手机」可以选角色、看地图、开小白或参加校园周赛。
 
-[漫游操作与取景点](docs/CLASSIC.md)　·　[下载经典版](https://github.com/Yun1uo-07/Mju-3D/releases/download/v1.0.0/Mju-3D-offline.zip)　·　[下载 GLB 模型](https://github.com/Yun1uo-07/Mju-3D/releases/download/v1.0.0/Mju-3D.glb)
+## 选一种玩法
 
----
+| 想做什么 | 从这里开始 |
+| --- | --- |
+| 现在就玩 | [打开单机版](https://yun1uo-07.github.io/Mju-3D/)，电脑和手机都能玩，无需安装。首次加载约 20–27 MB |
+| 没网也能玩 | [下载单机包](https://github.com/Yun1uo-07/Mju-3D/releases/latest/download/MJU-Life-World-Solo.zip)，完整解压，双击 `MJU-Life-World.html`。也可[只下载这一个网页](https://github.com/Yun1uo-07/Mju-3D/releases/latest/download/MJU-Life-World.html) |
+| 和同学一起玩 | 房主在 Windows x64 电脑上[下载联机包](https://github.com/Yun1uo-07/Mju-3D/releases/latest/download/MJU-Life-World-LAN-win64.zip)，解压并双击 `双击开房.cmd`。同一局域网扫码加入，含房主最多 6 人 |
+| 找教室 | 点「退出漫游」，搜索 `3A101`。点结果看楼层，点「导航」看路线。[图解步骤](docs/PLAY.md#找教室) |
 
-[开发指南](docs/DEVELOPMENT.md)　·　[更新记录](CHANGELOG.md)　·　[反馈校园差异](CONTRIBUTING.md)
+**进度保存在当前浏览器。** 在线网页、离线文件和局域网房间分别存档。清理站点数据前请留意。
 
-本项目为非官方作品。原创代码和文档采用 [MIT 许可](LICENSE)。地图、模型和角色的使用范围见[经典版说明](NOTICE.md)和[游戏版说明](mju-life-world/NOTICE.md)。
+[玩家教程](docs/PLAY.md)　·　[全部玩法与奖励](PLAY.txt)　·　[发布包和校验值](https://github.com/Yun1uo-07/Mju-3D/releases/latest)　·　[反馈问题](CONTRIBUTING.md)
+
+## 从源码运行
+
+使用 Node.js 22。仓库已经包含构建所需的校园模型和贴图。在仓库根目录执行以下命令。
+
+```sh
+npm ci
+npm run pages
+npm start
+```
+
+打开 [本机单机版](http://127.0.0.1:8765/Mju-3D/)。构建同时生成可离线打开的 `dist/MJU-Life-World.html`。用源码开房、运行测试和发布自己的 Pages 见[开发指南](docs/DEVELOPMENT.md)。
+
+## 关于这个校园
+
+这是个人制作的非官方校园游戏。楼层、门位和通行路线含建模推定，实际通行请以现场标识为准。
+
+原创代码和文档采用 [MIT 许可](LICENSE)。地图、角色形象、校方标识和第三方素材有各自的使用范围，见[来源与许可说明](NOTICE.md)。

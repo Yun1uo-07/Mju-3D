@@ -3,10 +3,13 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {TextGeometry} from 'three/addons/geometries/TextGeometry.js';
 import {FontLoader} from 'three/addons/loaders/FontLoader.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import helvetiker from '../node_modules/three/examples/fonts/helvetiker_bold.typeface.json' with {type:'json'};
+import helvetiker from 'three/examples/fonts/helvetiker_bold.typeface.json' with {type:'json'};
 import {angle, world} from './axis.js';
 import {inscription, palette, stoneUV, surface, seededRandom} from './stone.js';
+import {furong} from './furong.js';
 import {plantAvenue} from './avenue.js';
+import {gateApproach,plazaDisplay} from './entrance.js';
+import {localBatches} from './trees.js';
 
 const pi=Math.PI;
 const vec=(...v)=>new T.Vector3(...v);
@@ -70,16 +73,15 @@ function southGate(root,m,collisions) {
   const {box,pole,put,flush}=masonry(root,'南门 · 校名墙与门卫室',collisions);
   const cx=-1, z=415.5;
   // Entrance forecourt, central grass panel and drainage kerbs.
-  box(m.paving,cx,.082,434,31,.18,54);
+  box(m.paving,cx,.082,434,30.9,.18,54);
   box(m.path,cx,.085,468,31,.16,14);
-  box(m.basalt,cx,.192,434.5,23.7,.18,34.8);
-  box(m.turf,cx,.237,434.5,23.24,.13,34.4);
-  box(m.basalt,cx,.272,z,18.8,.26,2.25);
-  box(m.ash,cx,.43,z,18.48,.1,2.04);
+  box(m.basalt,cx,.192,433.6,26.1,.18,33.4);
+  box(m.turf,cx,.237,433.6,25.82,.13,33.14);
+  box(m.pearl,cx,.272,z,19.9,.26,2.25);
+  box(m.ash,cx,.43,z,19.8,.1,2.04);
   box(m.pearl,cx,1.945,z,18,2.95,1.3);
   box(m.ash,cx,3.44,z,18.04,.055,1.36,false);
-  for(let i=-4;i<=4;i++)box(m.ash,cx+2*i,1.945,z+.653,.013,2.94,.008,false);
-  for(const y of [1.39,2.45])box(m.ash,cx,y,z+.654,18,.011,.009,false);
+  for(const dx of [-6,-3,0,3,6])box(m.ash,cx+dx,1.945,z+.653,.011,2.94,.008,false);
   put(inscription([['闽江大学',1024,274,444,485]],2048,512),
     new T.PlaneGeometry(11.74,2.81),cx,1.985,z+.666,false);
 
@@ -89,12 +91,12 @@ function southGate(root,m,collisions) {
   });
   letters.center();letters.computeBoundingBox();
   const size=letters.boundingBox.getSize(vec());
-  letters.scale(21.2/size.x,1.27/size.y,1);
-  put(m.pearl,letters,cx,.843,453.12);
-  box(m.ash,cx,.186,453.12,22.1,.06,1.15);
+  letters.scale(21.2/size.x,1.08/size.y,1.3);
+  put(m.pearl,letters,cx,.737,453.12);
+  box(m.ash,cx,.181,453.12,22.1,.035,1.15);
   const red=new T.MeshStandardMaterial({color:0xd60b13,side:T.DoubleSide,roughness:.8});
   for(const sign of [-1,1]) {
-    const u=cx+13.88*sign;
+    const u=cx+14.15*sign;
     // Guard booths sit either side of the lettering.
     box(m.basalt,u,.26,451.9,2.55,.37,4.38);
     box(m.ash,u,.77,451.9,2.25,.83,4.1);
@@ -103,25 +105,22 @@ function southGate(root,m,collisions) {
     box(m.black,u,3.16,451.9,2.86,.1,4.64);
     for(const dx of [-1.1,1.1])for(const dz of [-2,-.67,.67,2])
       box(m.steel,u+dx,2,451.9+dz,.09,1.75,.12,false);
-    for(let j=0;j<10;j++){
-      const x=cx+sign*12.2, fz=418+j*3.33;
-      pole(m.basalt,x,.17,fz,.16,.24,.29);
-      pole(m.steel,x,.45,fz,.018,.033,2.94);
+    for(const dx of [-.76,0,.76])box(m.steel,u+dx,2,453.97,.061,1.76,.075,false);
+    box(m.pearl,u,.79,454,.99,.48,.13,false);
+    for(let j=0;j<5;j++){
+      const x=cx+sign*13.62, fz=416.9+j*3.15;
+      pole(m.basalt,x,.17,fz,.16,.24,.29,true);
+      pole(m.steel,x,.45,fz,.018,.033,2.94,true);
       put(m.steel,new T.SphereGeometry(.06,8,6),x,3.4,fz,false);
       banner(root,x,3.27,fz,.84,1.94,red,j*.47+sign);
     }
-    // White lines and low driveway lights.
-    for(let j=0;j<10;j++)box(m.pearl,cx+20.4*sign,.172,400+6.4*j,.14,.024,3.3,false);
+    // Driveway paint is part of Campus_Roads so there is only one centre line.
     for(let j=0;j<4;j++){
       const x=cx+sign*(1.4+2.1*j);
       box(m.black,x,.414,417.6,.52,.22,.24,false);
       box(m.lamp,x,.52,417.6,.43,.04,.18,false);
     }
-    for(let j=0;j<6;j++){
-      const x=cx+sign*(2.35+1.55*j);
-      pole(m.steel,x,.17,457,.09,.1,.68,true);
-      pole(m.black,x,.71,457,.102,.102,.05);
-    }
+
   }
   flush();
 }
@@ -204,19 +203,56 @@ function waterfront(root,m,collisions) {
   flush();
 }
 
-export function addSouth(scene,collisions=[]){
+// Reuse the four crown shapes across both road verges. Build the draw
+// batches on the first interactive frame so GLB keeps ordinary tree nodes.
+function batchCrowns(root){
+  const nearby=localBatches(), groups=new Map();
+  for(const tree of [...root.children]){
+    if(tree.name!=='行道树')continue;
+    const key=tree.children[0].geometry;
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(tree);
+    tree.removeFromParent();
+  }
+  for(const trees of groups.values()){
+    for(const part of trees[0].children){
+      const batch=new T.InstancedMesh(part.geometry,part.material,trees.length);
+      batch.castShadow=part.castShadow;
+      batch.receiveShadow=part.receiveShadow;
+      trees.forEach((tree,i)=>batch.setMatrixAt(i,tree.matrix));
+      root.add(batch);
+      const worldPoints=trees.map(t=>t.position.clone().applyMatrix4(root.matrixWorld))
+      nearby.add(batch,worldPoints,part.material.alphaTest?86:117,part.geometry.farCrown,part.geometry.farMaterial);
+    }
+  }
+  return nearby;
+}
+
+export function addSouth(scene,collisions,library){
   const root=new T.Group();root.name='南门至芙蓉广场';
   root.rotation.y=angle;root.position.set(...world(0,0,0));scene.add(root);
   const m=palette();
+  m.turf=new T.MeshStandardMaterial({...library.grass,color:0xe4c78f,roughness:.95});
+  m.turf.userData.meters=4.5;
+  m.bark=new T.MeshStandardMaterial({...library.bark,roughness:.94});
   southGate(root,m,collisions);
+  gateApproach(m,masonry(root,'南门 · 门柱与出入口',collisions));
   square(root,m,collisions);
+  plazaDisplay(m,masonry(root,'芙蓉广场 · 东侧显示屏',collisions));
   waterfront(root,m,collisions);
   const trees=plantAvenue(root,m,masonry(root,'进校林荫道与引水渠',collisions),seededRandom(2002));
+  const water=furong(root,m,collisions,masonry);
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
   root.updateMatrixWorld(true);
-  const crowns=root.children.filter(o=>o.name==='行道树');
+  let crowns;
+  const islands=root.children.filter(o=>o.isGroup&&!o.name.includes('林荫道')&&o.name&&o.name!=='行道树')
+   .map(o=>[o,new T.Box3().setFromObject(o)])
   const sample=new T.Vector3();
-  return {root,trees,detail(position){
+  return {root,trees,detail(position,cam){
+    for(const [o,box] of islands)o.visible=cam?.userData.full||box.distanceToPoint(position)<218
     sample.copy(position).sub(root.position).applyAxisAngle(T.Object3D.DEFAULT_UP,-angle);
-    for(const tree of crowns)tree.children[1].visible=tree.position.distanceToSquared(sample)<135*135;
+    if(Math.abs(sample.x)<172 && sample.z<351)water(reduced.matches?0:performance.now()*.001,m.lamp.emissiveIntensity>1);
+    crowns??=batchCrowns(root);
+    crowns.update(position,cam);
   },lighting(time){m.lamp.emissiveIntensity=time==='night'?3:time==='sunset'?1:.12}};
 }

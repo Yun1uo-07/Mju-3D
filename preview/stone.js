@@ -14,7 +14,7 @@ export function surface(w,h,paint) {
 }
 
 // Tileable aggregate, with multiple grain scales and individual dark mica grains.
-function aggregate(rgb,contrast,slabs=false) {
+export function aggregate(rgb,contrast,slabs=false) {
   return surface(512,512,(ctx,w,h)=>{
     const rng=seededRandom(1961);
     const img=ctx.createImageData(w,h), pixels=img.data;
@@ -60,7 +60,7 @@ export function palette() {
     paving:granite([187,180,168],.46,2.4,true),
     path:granite([149,140,128],.58,2.1,true),
     rose:granite([154,76,61],.51,2,true),
-    turf:granite([122,152,65],.87,3.4),
+
     steel:new T.MeshStandardMaterial({color:0x9fa6a7,metalness:.32,roughness:.34}),
     black:new T.MeshStandardMaterial({color:0x374248,metalness:.28,roughness:.57}),
     glass:new T.MeshStandardMaterial({color:0x365768,roughness:.19,metalness:.24}),

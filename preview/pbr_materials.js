@@ -9,8 +9,11 @@
  */
 
 import * as THREE from 'three';
+import {housingMaterial} from './residences.js';
+import {addParking} from './parking.js';
+import {aggregate} from './stone.js';
 import {readAsset} from './assets.js';
-import {RGBELoader} from 'three/addons/loaders/RGBELoader.js';
+
 
 // CC0 surfaces from Poly Haven. Tint the albedo to match the campus palette.
 // Keep the actual OpenGL normal field and match its scale to the diffuse UV.
@@ -20,12 +23,15 @@ async function scanned(name,aniso,tint,strength,repeat=1) {
     const img=new Image(),url=URL.createObjectURL(new Blob([bytes],{type:'image/jpeg'}));
     try {img.src=url;await img.decode();return img} finally{URL.revokeObjectURL(url)}
   }));
-  const [canvas,c]=makeCanvas(1024,1024);
+  const [canvas,c]=makeCanvas(diffuse.width,diffuse.height);
   c.drawImage(diffuse,0,0);
-  const pixels=c.getImageData(0,0,1024,1024),data=pixels.data;
+  const pixels=c.getImageData(0,0,diffuse.width,diffuse.height),data=pixels.data;
   for(let i=0;i<data.length;i+=4)for(let k=0;k<3;k++){
     const v=data[i+k]*tint[k];
-    data[i+k]=name==='white_plaster_02'?v*.46+224*.54:v;
+    // The scan has deep black fissures. Compress its darkest values to
+    // match the relatively even, fine aggregate seen on the campus avenue.
+    if(name==='asphalt_02')data[i+k]=v*.62+(.38*[94,97,102][k]);
+    else data[i+k]=name==='white_plaster_02'?v*.56+224*.44:v;
   }
   c.putImageData(pixels,0,0);
   const map=finalizeTex(canvas,true,repeat,repeat,aniso);
@@ -34,20 +40,13 @@ async function scanned(name,aniso,tint,strength,repeat=1) {
   normalMap.anisotropy=aniso;normalMap.needsUpdate=true;
   return {map,normalMap,normalScale:new THREE.Vector2(strength,strength)};
 }
-async function outdoorLight() {
-  const raw=new RGBELoader().parse(await readAsset('scans/kloofendal_48d_partly_cloudy_hdri.hdr'));
-  const tex=new THREE.DataTexture(raw.data,raw.width,raw.height,THREE.RGBAFormat,raw.type);
-  tex.mapping=THREE.EquirectangularReflectionMapping;
-  tex.colorSpace=THREE.LinearSRGBColorSpace;
-  tex.flipY=true;tex.minFilter=tex.magFilter=THREE.LinearFilter;tex.needsUpdate=true;
-  return tex;
-}
+
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  return [c, c.getContext('2d')];
+  return [c, c.getContext('2d',{willReadFrequently:true})];
 }
 
 function finalizeTex(canvas, isSRGB, repeatX = 1, repeatY = 1, maxAniso = 8) {
@@ -390,15 +389,15 @@ function createWaterBump(maxAniso) {
 }
 
 export async function buildCampusMaterialLibrary(renderer) {
-  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+  const maxAniso = Math.min(matchMedia('(pointer:coarse)').matches?2:4, renderer.capabilities.getMaxAnisotropy());
 
   const [grass,street,plaster,bark,paving,environment]=await Promise.all([
-    scanned('grass_ground',maxAniso,[.79,1.37,.89],.43,.67),
-    scanned('asphalt_02',maxAniso,[1.02,1.04,1.16],.35,1.75),
+    scanned('grass_ground',maxAniso,[.79,1.37,.89],.55,.67),
+    scanned('asphalt_02',maxAniso,[.98,1.00,1.05],.42,1.75),
     scanned('white_plaster_02',maxAniso,[1.62,1.65,1.72],.24,.38),
     scanned('japanese_camphor_bark',maxAniso,[.77,.76,.76],.75,1),
     scanned('concrete_pavement',maxAniso,[1.51,1.59,1.69],.46,.8),
-    renderer.isWebGLRenderer?outdoorLight():null,
+    null,
   ]);
   bark.map.repeat.y=bark.normalMap.repeat.y=3;
   // Signature MJU pitched clay roof tiles
@@ -448,6 +447,7 @@ export async function buildCampusMaterialLibrary(renderer) {
 
   const dynamicHandles = {
     waterMats: [],
+    fieldLight: {value:0},
     facadeMats: [],
     lampGlowMats: [],
     ceilingLightMats: [],
@@ -458,27 +458,164 @@ export async function buildCampusMaterialLibrary(renderer) {
   const shared = new Map();
   function upgradeMaterial(mat) {
     if (!mat?.name) return mat;
-    if (!shared.has(mat.name)) shared.set(mat.name, createMaterial(mat));
+    if (!shared.has(mat.name)) {
+      const material=createMaterial(mat);
+      if(/^(pitch_|ochre_turf|court_line|track_red|river_boards|seat_|jump_sand|rostrum_red)/.test(mat.name)){
+        // Ground light pools without additional shadow maps or per-lamp draw calls.
+        const timber=mat.name==='river_boards';
+        material.customProgramCacheKey=()=>timber?'handrail':'stadium';
+        material.onBeforeCompile=shader=>{
+          shader.uniforms.fieldLight=dynamicHandles.fieldLight;
+          shader.vertexShader='varying vec2 groundXZ;\n'+shader.vertexShader.replace(
+            '#include <begin_vertex>','#include <begin_vertex>\n groundXZ=(modelMatrix * vec4(position,1.)).xz;');
+          const pool=timber?
+            'vec3(1.0,.59,.21) * (.23+.57*pow(abs(2.*vMapUv.x-1.)*.49,2.))':
+            `vec3(.98,1.,.95) * (
+              fieldPool(groundXZ-vec2(518.8,211.),vec2(49.,35.),1.) +
+              fieldPool(groundXZ-vec2(134.2,684.),vec2(49.,35.),0.) +
+              .62*fieldPool(groundXZ-vec2(-414.,-332.),vec2(27.,21.),0.))`;
+          shader.fragmentShader=`
+            varying vec2 groundXZ;
+            uniform float fieldLight;
+            float fieldPool(vec2 p,vec2 mast,float middle){
+              vec2 d=abs(p);
+              float a=length((d-mast)*vec2(.86,1.1));
+              float b=length(d-vec2(mast.x,0.));
+              return (.39+.57*(1.-smoothstep(0.,50.,a))+.29*middle*(1.-smoothstep(0.,27.,b)))*
+                     (1.-smoothstep(1.,1.34,length(vec2(d.x,max(0.,d.y-mast.y))/mast.x)));
+            }\n`+shader.fragmentShader.replace('#include <map_fragment>',`#include <map_fragment>
+            ${/^pitch_(grass|green)$/.test(mat.name)?`
+              // Alternating mowed turf stripes + subtle natural wear patches seen in campus drone shots.
+              float stripe=smoothstep(-.15,.15,sin(groundXZ.y*.58));
+              float wear=sin(groundXZ.x*.09+groundXZ.y*.07)*cos(groundXZ.x*.05-groundXZ.y*.11);
+              diffuseColor.rgb*=mix(vec3(.92,.95,.88),vec3(1.06,1.04,.96),stripe)*(.96+.04*wear);
+            `:''}
+          `).replace('#include <emissivemap_fragment>',
+              '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * fieldLight * '+pool+';');
+        };
+      }
+      shared.set(mat.name,material);
+    }
     return shared.get(mat.name);
   }
   function createMaterial(mat) {
     if (!mat || !mat.name) return mat;
     const name = mat.name;
+    if(name==='river_boards'){
+      const [canvas,ctx]=makeCanvas(1024,512), rand=mulberry32(1582);
+      for(let j=0;j<16;j++){
+        const y=j*32;
+        ctx.fillStyle='hsl('+(26+rand()*5)+',34%,'+(42+rand()*11)+'%)';
+        ctx.fillRect(0,y,1024,32);
+        for(let n=0;n<220;n++){
+          ctx.fillStyle=rand()>.5?'#582e181d':'#f7cfa117';
+          ctx.fillRect(rand()*1120-96,y+rand()*31,rand()*240,.75);
+        }
+        ctx.fillStyle='#382a20';ctx.fillRect(0,y,1024,2);
+        ctx.fillStyle='#ffeecc66';ctx.fillRect(0,y+2,1024,1);
+        for(const x of [31,490,997])for(const dy of [9,25]){
+          ctx.fillStyle='#422f23';ctx.beginPath();ctx.arc(x,y+dy,1.9,0,Math.PI*2);ctx.fill();
+        }
+      }
+      const map=finalizeTex(canvas,true,1,1,maxAniso);
+      return new THREE.MeshStandardMaterial({name,map,bumpMap:map,bumpScale:.033,roughness:.75});
+    }
+    if(name==='bridge_rail'){
+      const grain=aggregate([200,198,191],.54);
+      grain.repeat.set(.98,.98);
+      return new THREE.MeshStandardMaterial({name,map:grain,bumpMap:grain,bumpScale:.038,roughness:.88});
+    }
+    if(name==='river_rail'||name==='dining_glass'){
+      const m=new THREE.MeshStandardMaterial({name,color:name==='river_rail'?0x423a34:0x517374,
+        roughness:name==='river_rail'?.45:.2,metalness:.28,envMapIntensity:1.13});
+      if(name==='dining_glass')dynamicHandles.glassMats.push(m);
+      return m;
+    }
+    if(name==='dining_sign'){
+      const [canvas,c]=makeCanvas(384,512);
+      c.fillStyle='#363532';c.fillRect(0,0,384,512);
+      for(let y=0;y<512;y+=10){c.fillStyle='#262522';c.fillRect(0,y,384,3)}
+      c.fillStyle='#9c3b26';c.beginPath();c.arc(192,181,50,0,Math.PI*2);c.fill();
+      c.textAlign='center';c.fillStyle='#fff4d2';c.font='bold 64px KaiTi,serif';c.fillText('菊',192,201);
+      c.font='bold 62px Microsoft YaHei,sans-serif';c.fillText('菊园餐厅',192,325);
+      c.font='23px Arial';c.fillText('JUYUAN  ·  04',192,378);
+      return new THREE.MeshStandardMaterial({name,map:finalizeTex(canvas,true,1,1,maxAniso),roughness:.81});
+    }
+    if(name==='field_led'){
+      const m=new THREE.MeshStandardMaterial({name,color:0xf6fcff,emissive:0xe7f4ff,roughness:.2});
+      dynamicHandles.lampGlowMats.push(m);return m;
+    }
+    if(['hall_doors','hall_glass','hall_window'].includes(name))return housingMaterial(name,maxAniso);
+    if(name==='hall_lobby')return new THREE.MeshStandardMaterial({name,color:0x426061,metalness:.56,roughness:.13,envMapIntensity:1.85});
+    if(/^(hall_|pier_)/.test(name)){
+      // Aerial-matched campus dormitory district colorways:
+      // Juyuan (qiushi/mingda): crisp off-white walls + signature royal navy blue accents.
+      // Meiyuan (xinghe/bolan): warm cream-ochre walls + terracotta-ochre piers.
+      // Lide & Yuying (Zones 1-2): bright cream/ivory walls + brick-terracotta trim.
+      const dormColors={
+        hall_qiushi:0xe9ede8, pier_qiushi:0x223e6b,
+        hall_mingda:0xeaece7, pier_mingda:0x244270,
+        hall_xinghe:0xe5d6b6, pier_xinghe:0xa15c3c,
+        hall_bolan:0xe3d4b4,  pier_bolan:0x9c5739,
+        hall_lide:0xebe7de,   pier_lide:0x954231,
+        hall_yuying:0xe7d8bc, pier_yuying:0xa8613b,
+        hall_new:0xdac398,    pier_new:0x52372c,
+        hall_staff:0xe2dfd5,  pier_staff:0x4b565e,
+      };
+      const tint=dormColors[name];
+      return new THREE.MeshStandardMaterial({name,color:tint??mat.color,...plaster,roughness:.80});
+    }
+    if(name==='dorm_rail')return new THREE.MeshStandardMaterial({name,color:0xc9d0ce,metalness:.36,roughness:.44});
+
+    if(name==='class_ceiling'){
+      const [c,ctx]=makeCanvas(128,128);
+      ctx.fillStyle='#eef1f4';ctx.fillRect(0,0,128,128);
+      ctx.strokeStyle='#aebbbd';ctx.strokeRect(.5,.5,127,127);
+      return new THREE.MeshStandardMaterial({name,map:finalizeTex(c,true,1.64,1.64,maxAniso),
+        roughness:.8,emissive:0xc2d5df,emissiveIntensity:.22});
+    }
+    if(name==='class_panel'){
+      const [c,ctx]=makeCanvas(512,320);
+      const sky=ctx.createLinearGradient(40,0,448,293);
+      sky.addColorStop(0,'#d0e9fb');sky.addColorStop(.52,'#6286da');sky.addColorStop(1,'#253972');
+      ctx.fillStyle=sky;ctx.fillRect(0,0,512,320);
+      for(let j=0;j<5;j++){
+        ctx.fillStyle='rgba(17,51,117,.26)';
+        ctx.beginPath();ctx.moveTo(0,320);
+        for(let i=0;i<=512;i+=4)ctx.lineTo(i,160+25*j+34*Math.sin(i*.016+j*.88)+8*Math.cos(i*.079+j));
+        ctx.lineTo(512,320);ctx.fill();
+      }
+      const map=finalizeTex(c,true,1/2.02,1/1.34,maxAniso);
+      return new THREE.MeshStandardMaterial({name,map,emissiveMap:map,emissive:0xabbdf6,emissiveIntensity:.64,roughness:.24});
+    }
+    if(name==='class_floor'||name==='class_gray'||name==='class_oak'){
+      const [c,ctx]=makeCanvas(256,256);
+      ctx.fillStyle='#f4f5f6';ctx.fillRect(0,0,256,256);
+      const rand=mulberry32(275);
+      for(let j=0;j<2400;j++){
+        ctx.fillStyle='rgba(32,42,69,'+(.04+rand()*.16)+')';
+        ctx.fillRect(rand()*256,rand()*256,1,1.4);
+      }
+      if(name==='class_oak')for(let i=1;i<256;i+=6){
+        ctx.fillStyle='#5b4a283c';ctx.fillRect(i,0,1,256);
+      }
+      return new THREE.MeshStandardMaterial({name,color:mat.color,map:finalizeTex(c,true,1,1,maxAniso),roughness:.68});
+    }
 
     // Pitched roof tiles (gentle anti-moiré bumpScale to stay crisp without distant sparkle)
     if (name === 'hip_terracotta') {
       return new THREE.MeshStandardMaterial({
-        name, color: 0xffffff, map: roofTerracotta.map, bumpMap: roofTerracotta.bumpMap, bumpScale: 0.055, roughness: 0.78, metalness: 0.03,
+        name, color: 0xf4ded4, map: roofTerracotta.map, bumpMap: roofTerracotta.bumpMap, bumpScale: 0.068, roughness: 0.72, metalness: 0.04, envMapIntensity: 0.65,
       });
     }
     if (name === 'hip_skyblue') {
       return new THREE.MeshStandardMaterial({
-        name, color: 0xffffff, map: roofSkyBlue.map, bumpMap: roofSkyBlue.bumpMap, bumpScale: 0.055, roughness: 0.68, metalness: 0.04, envMapIntensity: 0.75,
+        name, color: 0xf0f7ff, map: roofSkyBlue.map, bumpMap: roofSkyBlue.bumpMap, bumpScale: 0.068, roughness: 0.62, metalness: 0.06, envMapIntensity: 0.92,
       });
     }
     if (name === 'hip_charcoal') {
       return new THREE.MeshStandardMaterial({
-        name, color: 0xffffff, map: roofCharcoal.map, bumpMap: roofCharcoal.bumpMap, bumpScale: 0.055, roughness: 0.80, metalness: 0.04,
+        name, color: 0xebeef2, map: roofCharcoal.map, bumpMap: roofCharcoal.bumpMap, bumpScale: 0.068, roughness: 0.74, metalness: 0.06, envMapIntensity: 0.65,
       });
     }
 
@@ -506,14 +643,14 @@ export async function buildCampusMaterialLibrary(renderer) {
     if (name === 'water') {
       const m = new THREE.MeshPhysicalMaterial({
         name,
-        color: new THREE.Color(0x327673),
-        roughness: 0.09,
-        metalness: 0.12,
-        clearcoat: 0.22,
-        clearcoatRoughness: 0.08,
+        color: new THREE.Color(0x1b3a32),
+        roughness: 0.055,
+        metalness: 0.14,
+        clearcoat: 0.45,
+        clearcoatRoughness: 0.06,
         bumpMap: waterBump,
-        bumpScale: 0.21,
-        envMapIntensity: 0.54,
+        bumpScale: 0.18,
+        envMapIntensity: 0.96,
       });
       dynamicHandles.waterMats.push(m);
       return m;
@@ -521,8 +658,12 @@ export async function buildCampusMaterialLibrary(renderer) {
 
     if (name === 'green_lawn') {
       return new THREE.MeshStandardMaterial({
-        name, color: 0xd9dfcb, ...grass, roughness: 0.94,
+        name, color: 0xcbd5b8, ...grass, roughness: 0.94,
       });
+    }
+    if (name==='pitch_grass'||name==='pitch_green'||name==='pitch_dark'||name==='ochre_turf') {
+      const tint={pitch_grass:0xc9d796,pitch_green:0xbcd08a,pitch_dark:0x86ab7c,ochre_turf:0xd9c57e};
+      return new THREE.MeshStandardMaterial({name,color:tint[name],...grass,roughness:.93});
     }
     if (name === 'court_turf') {
       return new THREE.MeshStandardMaterial({
@@ -619,9 +760,27 @@ export async function buildCampusMaterialLibrary(renderer) {
         name, color: 0xffffff, map: woodDeskTex.map, bumpMap: woodDeskTex.bumpMap, bumpScale: 0.02, roughness: 0.50,
       });
     }
+    if (name === 'stair_green') {
+      const [c,ctx]=makeCanvas(384,768);
+      const grad=ctx.createLinearGradient(0,0,0,768);
+      grad.addColorStop(0,'#83bab6');grad.addColorStop(.64,'#21725b');grad.addColorStop(1,'#346e69');
+      ctx.fillStyle=grad;ctx.fillRect(0,0,384,768);
+      const rand=mulberry32(181);
+      for(let j=0;j<12;j++)for(let i=0;i<6;i++){
+        ctx.fillStyle='rgba(10,50,44,'+rand()*.3+')';
+        ctx.fillRect(i*64,j*64,64,64);
+      }
+      const map=finalizeTex(c,true,1,1,maxAniso);
+      return new THREE.MeshStandardMaterial({name,map,metalness:.17,roughness:.145,
+        emissiveMap:map,emissive:0x82c3be,emissiveIntensity:.13,envMapIntensity:1.38});
+    }
+    if (name === 'stair_green') {
+      return new THREE.MeshStandardMaterial({name,color:0x287161,metalness:.47,
+        roughness:.155,envMapIntensity:1.64});
+    }
     if (name === 'glass_teal') {
       return new THREE.MeshStandardMaterial({
-        name, color:0x468384, roughness:.12, metalness:.32, envMapIntensity:.92,
+        name, color:0x629e9b, roughness:.16, metalness:.29, envMapIntensity:1.18,
         transparent:true, opacity:.77, side:THREE.DoubleSide
       });
     }
@@ -660,9 +819,9 @@ export async function buildCampusMaterialLibrary(renderer) {
 
   const FLAT_GROUND_MATS = new Set([
     'bank', 'env_ground', 'ground_base', 'green_lawn', 'yzdm_plaza', 'water',
-    'road_asphalt', 'env_road_asphalt', 'road_sidewalk', 'road_marking',
+    'road_asphalt', 'env_road_asphalt', 'road_sidewalk', 'road_marking', 'road_marking_yellow',
     'track_red', 'parking_pad', 'court_turf', 'court_red', 'court_blue',
-    'court_apron', 'court_line',
+    'court_apron', 'court_line', 'pitch_grass','pitch_green','pitch_dark',
   ]);
 
   const GROUND_OFFSET = {
@@ -676,8 +835,10 @@ export async function buildCampusMaterialLibrary(renderer) {
     parking_pad: -2,
     road_asphalt: -2.5,
     court_apron: -3,
-    track_red: -3.5,
+    track_red: -2.6,
+    pitch_grass:-3.5, pitch_green:-3.5, pitch_dark:-4,
     road_marking: -4,
+    road_marking_yellow: -4,
     court_turf: -4,
     court_red: -4,
     court_blue: -4,
@@ -688,6 +849,11 @@ export async function buildCampusMaterialLibrary(renderer) {
     root.traverse((obj) => {
       if (!obj.isMesh) return;
       const matName = obj.material?.name || '';
+      if(matName==='stair_green'){
+        // Project all four storeys onto a continuous glass elevation.
+        const {uv,position}=obj.geometry.attributes;
+        for(let i=0;i<position.count;i++)uv.setXY(i,uv.getX(i)/6.76,(position.getY(i)-.24)/13.2);
+      }
       if (Array.isArray(obj.material)) {
         obj.material = obj.material.map(upgradeMaterial);
       } else {
@@ -709,7 +875,8 @@ export async function buildCampusMaterialLibrary(renderer) {
       obj.castShadow = castShadow && !FLAT_GROUND_MATS.has(matName) && !isGlassOrLight;
       obj.receiveShadow = receiveShadow;
     });
+    if(root.getObjectByName('B04047_Juyuan'))addParking(root);
   }
 
-  return { applyToObject, dynamicHandles, bark, environment };
+  return { applyToObject, dynamicHandles, bark, grass, environment };
 }

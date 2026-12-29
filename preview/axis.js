@@ -20,15 +20,36 @@ export const promenade=[
   [7.5,351],[5.65,345],[5.65,127],[4,118],[0,105],[0,96.3],
 ].map(([x,z])=>world(x,0,z));
 
+// Alternate tour along the east carriageway, as seen in the walk footage.
+// For virtual sightseeing only, separate from the pedestrian routing graph.
+export const eastDrive=[
+  [20.65,411],[21.16,385],[21.52,363],[21.94,256],[22.34,146],
+  [21.5,128],[20.1,121],[16,113],[8,105],[1.7,100],[0,96.3],
+].map(([x,z])=>world(x,0,z));
+
 export function prepareSouth(meta,exterior){
   // Keep the unmodified proxy in the lightweight UE split export only.
   exterior.getObjectByName('SouthGate_Proxy')?.removeFromParent();
   meta.planting=meta.planting.filter(([x,z])=>{
     const [u,d]=local(x,z);
-    return !(d>389 && d<503 && Math.abs(u+1)<25 ||
-             d>=120 && d<=389 && Math.abs(u)<16 ||
-             d>6 && d<96 && Math.abs(u)<23);
+    return !(d>389 && d<479 && Math.abs(u+1)<33 ||
+             d>=479 && d<503 && Math.abs(u+1)<25 ||
+             d>=120 && d<=389 && Math.abs(u)<29.6 ||
+             d>6 && d<96 && Math.abs(u)<23 ||
+             d>69 && d<93 && u>=23 && u<33);
   });
+  // Move tree pits behind the guide strip, preserving the canopy sequence.
+  for(const point of meta.planting){
+    const [u,d]=local(point[0],point[1]);
+    if(u<-32&&u>-64&&d>80&&d<110){
+      const upper=u<-50.02?93.99+(u+50.02)*.743:103.22+(u+33.37)*.554;
+      const lower=u<-52.81?98.52+(u+52.81)*.693:108.31+(u+35.21)*.556;
+      let offset=d;
+      if(d<upper&&upper-d<3.36)offset=upper-3.36;
+      if(d>lower&&d-lower<3.36)offset=lower+3.36;
+      if(d!==offset)[point[0],,point[1]]=world(u,0,offset);
+    }
+  }
   meta.outer_groves=meta.outer_groves.filter(([x,z])=>{
     const [u,d]=local(x,z);
     return d<460 || d>536 || Math.abs(u)>38;
